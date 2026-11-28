@@ -110,7 +110,33 @@ describe('crawler endpoints', () => {
 		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(blogPost.slug)
 	})
 
-	it.each(['robots', 'sitemap', 'llms', 'llms-full'] as const)(
+	it('serves an RSS feed with canonical URLs and escaped summaries without reading article bodies', async () => {
+		vi.mocked(listPosts).mockResolvedValue([
+			{ ...blogMetadata, title: 'A & B', description: 'Use <code> & text.' },
+		])
+		const response = await request('rss')
+		expect(response.status).toBe(200)
+		expect(response.headers.get('Content-Type')).toBe(
+			'application/rss+xml; charset=utf-8'
+		)
+		const body = await response.text()
+		expect(body).toContain('<rss version="2.0"')
+		expect(body).toContain(`href="${publicUrl('/rss.xml')}" rel="self"`)
+		expect(body).toContain('<title>A &amp; B</title>')
+		expect(body).toContain(
+			'<description>Use &amp;lt;code&amp;gt; &amp;amp; text.</description>'
+		)
+		expect(body).toContain(
+			`<guid isPermaLink="true">${publicUrl('/blog/tulisan-pertama')}</guid>`
+		)
+		expect(body).toContain(
+			`<pubDate>${new Date(blogMetadata.publishedAt).toUTCString()}</pubDate>`
+		)
+		expect(body).not.toContain('untrusted.example')
+		expect(getPostBySlug).not.toHaveBeenCalled()
+	})
+
+	it.each(['robots', 'sitemap', 'rss', 'llms', 'llms-full'] as const)(
 		'supports HEAD and rejects writes for %s',
 		async (document) => {
 			const head = await request(document, 'HEAD')

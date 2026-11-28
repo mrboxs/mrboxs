@@ -177,6 +177,11 @@ export function SiteFooter() {
 											</a>
 										</li>
 									))}
+								<li>
+									<a href="/rss.xml" className={footerLink}>
+										RSS
+									</a>
+								</li>
 							</ul>
 						</FooterField>
 						<FooterField label="Approved by">

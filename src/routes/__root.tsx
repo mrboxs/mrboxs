@@ -72,6 +72,12 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				title: 'Site information for language models',
 			},
 			{
+				rel: 'alternate',
+				type: 'application/rss+xml',
+				href: '/rss.xml',
+				title: 'MrBoxs Blog RSS',
+			},
+			{
 				rel: 'stylesheet',
 				href: appCss,
 			},
