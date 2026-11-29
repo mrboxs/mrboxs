@@ -56,7 +56,7 @@ afterEach(async () => {
 })
 
 it('notifies once per rotation in Strict Mode without an initial notification', async () => {
-	const onIndexChange = vi.fn()
+	const onIndexChange = vi.fn<(index: number) => void>()
 	await render(
 		<StrictMode>
 			<TextSwap onIndexChange={onIndexChange}>{items}</TextSwap>
@@ -70,14 +70,14 @@ it('notifies once per rotation in Strict Mode without an initial notification', 
 })
 
 it('advances every elapsed interval when React batches the updates', async () => {
-	const onIndexChange = vi.fn()
+	const onIndexChange = vi.fn<(index: number) => void>()
 	await render(<TextSwap onIndexChange={onIndexChange}>{items}</TextSwap>)
 	await actAndFlush(() => vi.advanceTimersByTime(6000))
 	expect(onIndexChange.mock.calls).toEqual([[1], [0], [1]])
 })
 
 it.each([0, 1])('does not rotate with %i items', async (count) => {
-	const onIndexChange = vi.fn()
+	const onIndexChange = vi.fn<(index: number) => void>()
 	await render(
 		<TextSwap onIndexChange={onIndexChange}>{items.slice(0, count)}</TextSwap>
 	)
@@ -86,7 +86,7 @@ it.each([0, 1])('does not rotate with %i items', async (count) => {
 })
 
 it('stops notifying after unmount', async () => {
-	const onIndexChange = vi.fn()
+	const onIndexChange = vi.fn<(index: number) => void>()
 	await render(<TextSwap onIndexChange={onIndexChange}>{items}</TextSwap>)
 	await actAndFlush(() => root?.unmount())
 	root = null

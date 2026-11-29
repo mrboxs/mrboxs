@@ -18,9 +18,9 @@ import { blogRouter } from '#/orpc/routers/blog-router'
 vi.mock('void/env', () => ({ env: {} }))
 vi.mock(import('#/lib/blog.server'), async (importOriginal) => ({
 	...(await importOriginal()),
-	listPosts: vi.fn(),
-	getPostBySlug: vi.fn(),
-	getBlogRevision: vi.fn(),
+	listPosts: vi.fn<typeof listPosts>(),
+	getPostBySlug: vi.fn<typeof getPostBySlug>(),
+	getBlogRevision: vi.fn<typeof getBlogRevision>(),
 }))
 
 const metadata: PostMetadata = {

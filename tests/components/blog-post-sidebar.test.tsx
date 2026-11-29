@@ -32,7 +32,7 @@ let container: HTMLDivElement
 let root: Root
 let router: ReturnType<typeof createRouter>
 let desktop: boolean
-const onRetry = vi.fn()
+const onRetry = vi.fn<() => void>()
 
 beforeEach(async () => {
 	vi.clearAllMocks()

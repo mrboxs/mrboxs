@@ -27,7 +27,7 @@ vi.mock('@vercel/og', () => ({
 }))
 vi.mock(import('#/lib/blog.server'), async (original) => ({
 	...(await original()),
-	getPostBySlug: vi.fn(),
+	getPostBySlug: vi.fn<typeof getPostBySlug>(),
 }))
 
 function request(slug?: string, method = 'GET') {

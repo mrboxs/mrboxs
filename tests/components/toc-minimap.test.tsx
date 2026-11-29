@@ -20,8 +20,11 @@ import type {
 	TOCItemType,
 	TOCMinimapProps,
 } from '#/components/custom/toc-minimap'
+import type { PlayFunction } from '#/lib/sound-types'
 
-const { play } = vi.hoisted(() => ({ play: vi.fn() }))
+const { play } = vi.hoisted(() => ({
+	play: vi.fn<PlayFunction>(),
+}))
 vi.mock('#/hooks/use-sound', () => ({ useSound: () => [play, {}] }))
 
 const items: Array<TOCItemType> = [
@@ -42,9 +45,9 @@ class TestObserver implements IntersectionObserver {
 	readonly scrollMargin = '0px'
 	readonly thresholds = [0]
 	readonly trackVisibility = false
-	observe = vi.fn()
-	unobserve = vi.fn()
-	disconnect = vi.fn()
+	observe = vi.fn<(target: Element) => void>()
+	unobserve = vi.fn<(target: Element) => void>()
+	disconnect = vi.fn<() => void>()
 	takeRecords = () => []
 	constructor(readonly callback: IntersectionObserverCallback) {
 		observers.push(this)

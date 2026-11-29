@@ -21,6 +21,7 @@ import {
 	listPosts,
 	PostNotFoundError,
 } from '#/lib/blog.server'
+import type { PlayFunction } from '#/lib/sound-types'
 import { getRouter } from '#/router'
 
 import { blogMetadata, blogPost } from '../helpers/blog'
@@ -32,12 +33,14 @@ vi.mock('void/env', () => ({
 		VITE_APP_URL: 'https://portfolio.example.test',
 	},
 }))
-vi.mock('#/hooks/use-sound', () => ({ useSound: () => [vi.fn(), {}] }))
+vi.mock('#/hooks/use-sound', () => ({
+	useSound: () => [vi.fn<PlayFunction>(), {}],
+}))
 vi.mock(import('#/lib/blog.server'), async (importOriginal) => ({
 	...(await importOriginal()),
-	listPosts: vi.fn(),
-	getPostBySlug: vi.fn(),
-	getBlogRevision: vi.fn(),
+	listPosts: vi.fn<typeof listPosts>(),
+	getPostBySlug: vi.fn<typeof getPostBySlug>(),
+	getBlogRevision: vi.fn<typeof getBlogRevision>(),
 }))
 vi.mock(import('#/orpc/client'), async () => {
 	const { createRouterClient } = await import('@orpc/server')
@@ -237,8 +240,8 @@ describe('blog routes', () => {
 			observe(element: Element) {
 				observers.push({ element, notify: () => this.callback([], this) })
 			}
-			unobserve = vi.fn()
-			disconnect = vi.fn()
+			unobserve = vi.fn<(target: Element) => void>()
+			disconnect = vi.fn<() => void>()
 		}
 		vi.stubGlobal('ResizeObserver', HeaderObserver)
 		await renderPath('/blog/tulisan-pertama')
@@ -419,9 +422,7 @@ describe('blog routes', () => {
 			)
 			if (!tooltip) throw new Error(`Missing ${label} tooltip`)
 			expect(tooltip.textContent).toContain(label)
-			if (shortcut) {
-				expect(tooltip.querySelector('kbd')?.textContent).toBe(shortcut)
-			}
+			expect(tooltip.querySelector('kbd')?.textContent).toBe(shortcut)
 			expect(container.querySelector('button button')).toBeNull()
 		}
 	)
@@ -1294,13 +1295,11 @@ describe('blog routes', () => {
 					kind === 'list' ? 'Loading posts…' : 'Loading post…'
 				)
 				expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
-				if (kind === 'list') {
-					expect(
-						container.querySelectorAll(
-							'ul[aria-hidden="true"] [data-slot="card"]'
-						)
-					).toHaveLength(4)
-				}
+				expect(
+					container.querySelectorAll(
+						'ul[aria-hidden="true"] [data-slot="card"]'
+					)
+				).toHaveLength(kind === 'list' ? 4 : 0)
 			} finally {
 				await act(async () => {
 					release?.()

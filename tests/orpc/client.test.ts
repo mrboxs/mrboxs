@@ -24,8 +24,8 @@ vi.mock('void/env', () => ({
 }))
 vi.mock(import('#/lib/blog.server'), async (importOriginal) => ({
 	...(await importOriginal()),
-	listPosts: vi.fn(),
-	getPostBySlug: vi.fn(),
+	listPosts: vi.fn<typeof listPosts>(),
+	getPostBySlug: vi.fn<typeof getPostBySlug>(),
 }))
 
 const transport = vi.fn<typeof fetch>(async (url, init) => {

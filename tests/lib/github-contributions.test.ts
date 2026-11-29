@@ -42,14 +42,16 @@ describe('parseGitHubContributions', () => {
 		{ contributions: [{ date: '2026-11-13', count: 1, level: 5 }] },
 		{ contributions: [{ date: '2026-11-13', count: 1, level: 1.5 }] },
 	])('rejects malformed upstream data: %j', (payload) => {
-		expect(() => parseGitHubContributions(payload)).toThrow()
+		expect(() => parseGitHubContributions(payload)).toThrow(
+			/^Invalid GitHub contribution (response|day)$/
+		)
 	})
 
 	it('rejects duplicate dates rather than double-counting contributions', () => {
 		const day = { date: '2026-11-13', count: 9, level: 2 }
 		expect(() =>
 			parseGitHubContributions({ contributions: [day, day] })
-		).toThrow()
+		).toThrow('Invalid GitHub contribution day')
 	})
 
 	it('bounds the range before the graph fills calendar gaps', () => {
@@ -60,6 +62,6 @@ describe('parseGitHubContributions', () => {
 					{ date: '2026-11-13', count: 1, level: 1 },
 				],
 			})
-		).toThrow()
+		).toThrow('GitHub contribution range exceeds one calendar year')
 	})
 })

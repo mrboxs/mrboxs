@@ -18,7 +18,7 @@ vi.mock('void/env', () => ({
 }))
 vi.mock(import('#/lib/blog.server'), async (importOriginal) => ({
 	...(await importOriginal()),
-	getPostBySlug: vi.fn(),
+	getPostBySlug: vi.fn<typeof getPostBySlug>(),
 }))
 
 function request(slug = blogPost.slug, method = 'GET') {

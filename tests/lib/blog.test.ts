@@ -172,7 +172,9 @@ function fixture(
 			}
 			const requestedTree = suffix.replace('git/trees/', '')
 			if (suffix.startsWith('git/trees/') && trees.has(requestedTree)) {
-				expect(url.searchParams.get('recursive')).toBe('1')
+				if (url.searchParams.get('recursive') !== '1') {
+					throw new Error(`Expected a recursive GitHub tree request: ${url}`)
+				}
 				return Response.json({
 					truncated,
 					tree: trees.get(requestedTree),
@@ -257,14 +259,18 @@ function cachedFixture() {
 
 function mockWorkersCache() {
 	const values = new Map<string, Response>()
-	const match = vi.fn((key: string) =>
-		Promise.resolve(values.get(key)?.clone())
+	const match = vi.fn<(key: string) => Promise<Response | undefined>>(
+		(key: string) => Promise.resolve(values.get(key)?.clone())
 	)
-	const put = vi.fn((key: string, response: Response) => {
-		values.set(key, response.clone())
-		return Promise.resolve()
-	})
-	const open = vi.fn((_name: string) => Promise.resolve({ match, put }))
+	const put = vi.fn<(key: string, response: Response) => Promise<void>>(
+		(key: string, response: Response) => {
+			values.set(key, response.clone())
+			return Promise.resolve()
+		}
+	)
+	const open = vi.fn<
+		(name: string) => Promise<{ match: typeof match; put: typeof put }>
+	>((_name: string) => Promise.resolve({ match, put }))
 	vi.stubGlobal('caches', { open })
 	return { values, match, put, open }
 }
@@ -657,14 +663,14 @@ describe('blog server cache', () => {
 			}
 			await expect(service.getPostBySlug('newer')).rejects.toBeInstanceOf(Error)
 			expect(
-				[...cache.values.keys()].some(
+				[...cache.values.keys()].filter(
 					(key) =>
+						fault === 'tree' ||
 						key.includes('/post/') ||
 						key.includes('/author/') ||
 						key.includes('/image/')
 				)
-			).toBe(false)
-			if (fault === 'tree') expect(cache.values.size).toBe(0)
+			).toEqual([])
 			expect(JSON.stringify([...cache.values])).not.toMatch(
 				/INVALID_BLOG_CONTENT|BLOG_SOURCE_ERROR|test-only-token/
 			)
