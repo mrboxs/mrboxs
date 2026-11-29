@@ -197,17 +197,17 @@ export function BlogPostSidebar({
 							/>
 						) : (
 							<p className="px-3 py-5 text-sm text-muted-foreground">
-								Belum ada tulisan.
+								No posts published yet.
 							</p>
 						)
 					) : loading ? (
 						<output className="block px-3 py-5 text-sm text-muted-foreground">
-							Memuat tulisan…
+							Loading posts…
 						</output>
 					) : (
 						<div className="flex flex-col items-start gap-3 px-3 py-5">
 							<p role="alert" className="text-sm text-muted-foreground">
-								Daftar tulisan belum bisa dimuat.
+								Couldn’t load posts.
 							</p>
 							<Button
 								variant="secondary"
@@ -215,7 +215,7 @@ export function BlogPostSidebar({
 								disabled={refreshing}
 								onClick={onRetry}
 							>
-								{refreshing ? 'Memuat…' : 'Coba lagi'}
+								{refreshing ? 'Trying again…' : 'Try again'}
 							</Button>
 						</div>
 					)}

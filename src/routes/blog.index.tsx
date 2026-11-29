@@ -8,6 +8,10 @@ import { IconSearch, IconX } from '@tabler/icons-react'
 import { BlogError, BlogListPending } from '#/components/blog/blog-feedback'
 import { BlogPostCard } from '#/components/blog/blog-post-card'
 import {
+	BlogPostGrid,
+	BlogPostGridItem,
+} from '#/components/blog/blog-post-grid'
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
@@ -49,6 +53,7 @@ function BlogListPage() {
 			`${post.title} ${post.description} ${post.tags.join(' ')}`.toLowerCase()
 		return terms.every((term) => text.includes(term))
 	})
+	const postCount = filteredPosts.length
 
 	function clearSearch() {
 		setQuery('')
@@ -126,45 +131,29 @@ function BlogListPage() {
 						aria-atomic="true"
 						className="sr-only"
 					>
-						{filteredPosts.length} tulisan
-						{terms.length > 0 ? ' ditemukan.' : ''}
+						{postCount} {postCount === 1 ? 'post' : 'posts'}
+						{terms.length > 0 ? ' found.' : ''}
 					</output>
-					<div className="relative -mx-px pt-4">
-						<div
-							aria-hidden="true"
-							className="pointer-events-none absolute inset-0 -z-1 grid grid-cols-2 gap-4 max-sm:hidden"
-						>
-							<div className="border-r border-line" />
-							<div className="border-l border-line" />
-						</div>
-						<ul
-							id="blog-post-list"
-							aria-label="Blog posts"
-							className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-						>
-							{filteredPosts.map((post, index) => (
-								<li
-									key={post.slug}
-									className="max-sm:screen-line-bottom max-sm:screen-line-top sm:nth-[2n+1]:screen-line-bottom sm:nth-[2n+1]:screen-line-top"
-								>
-									<BlogPostCard
-										post={post}
-										eager={index < 4}
-										priority={index === 0}
-									/>
-								</li>
-							))}
-							{filteredPosts.length === 0 && (
-								<li className="screen-line-bottom screen-line-top col-span-full p-4">
-									<p className="font-mono text-sm">
-										{posts.length === 0
-											? 'Belum ada tulisan yang dipublikasikan.'
-											: 'No posts found.'}
-									</p>
-								</li>
-							)}
-						</ul>
-					</div>
+					<BlogPostGrid id="blog-post-list" aria-label="Blog posts">
+						{filteredPosts.map((post, index) => (
+							<BlogPostGridItem key={post.slug}>
+								<BlogPostCard
+									post={post}
+									eager={index < 4}
+									priority={index === 0}
+								/>
+							</BlogPostGridItem>
+						))}
+						{postCount === 0 && (
+							<li className="screen-line-bottom screen-line-top col-span-full p-4">
+								<p className="font-mono text-sm">
+									{posts.length === 0
+										? 'No posts published yet.'
+										: 'No posts found.'}
+								</p>
+							</li>
+						)}
+					</BlogPostGrid>
 					<div className="h-4" aria-hidden="true" />
 				</div>
 			</div>

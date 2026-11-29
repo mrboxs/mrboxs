@@ -273,20 +273,18 @@ describe('blog post sidebar', () => {
 
 	it('shows loading, retryable failure, and empty states without fabricating links', async () => {
 		await render({ posts: undefined, loading: true })
-		expect(find('output').textContent).toBe('Memuat tulisan…')
+		expect(find('output').textContent).toBe('Loading posts…')
 		expect(container.querySelector('nav')).toBeNull()
 		await render({ posts: undefined })
-		expect(find('[role="alert"]').textContent).toBe(
-			'Daftar tulisan belum bisa dimuat.'
-		)
+		expect(find('[role="alert"]').textContent).toBe('Couldn’t load posts.')
 		const retry = [...container.querySelectorAll('button')].find(
-			(button) => button.textContent === 'Coba lagi'
+			(button) => button.textContent === 'Try again'
 		)
 		if (!retry) throw new Error('Missing retry button')
 		await actAndFlush(() => retry.click())
 		expect(onRetry).toHaveBeenCalledOnce()
 		await render({ posts: [] })
-		expect(container.textContent).toContain('Belum ada tulisan.')
+		expect(container.textContent).toContain('No posts published yet.')
 		expect(container.querySelector('nav')).toBeNull()
 	})
 })

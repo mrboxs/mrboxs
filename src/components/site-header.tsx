@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, createLink } from '@tanstack/react-router'
 
 import { IconBrandGithub } from '@tabler/icons-react'
 
@@ -9,12 +9,20 @@ import { MrBoxsMark } from '#/components/custom/mrboxs-mark'
 import { ThemeSwitcher } from '#/components/theme-switcher'
 import { Button } from '#/components/ui/button'
 import { Kbd } from '#/components/ui/kbd'
+import {
+	NavigationMenu,
+	NavigationMenuItem,
+	NavigationMenuLink,
+	NavigationMenuList,
+} from '#/components/ui/navigation-menu'
 import { Separator } from '#/components/ui/separator'
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from '#/components/ui/tooltip'
+
+const NavigationLink = createLink(NavigationMenuLink)
 
 export const SiteHeader = () => {
 	return (
@@ -38,6 +46,21 @@ export const SiteHeader = () => {
 				</BrandAssetsMenu>
 
 				<div className="flex items-center justify-end gap-2">
+					<NavigationMenu aria-label="Primary">
+						<NavigationMenuList>
+							<NavigationMenuItem>
+								<NavigationLink
+									to="/blog"
+									activeOptions={{ includeSearch: false }}
+									activeProps={{ active: true }}
+									className="h-11 px-3 text-muted-foreground hover:text-foreground focus-visible:text-foreground motion-reduce:transition-none sm:pointer-fine:h-9 data-active:text-foreground"
+								>
+									Blog
+								</NavigationLink>
+							</NavigationMenuItem>
+						</NavigationMenuList>
+					</NavigationMenu>
+
 					<Button
 						variant="ghost"
 						size="icon"
