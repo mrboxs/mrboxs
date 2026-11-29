@@ -1,8 +1,6 @@
 import { handlerGen } from '@orpc/effect'
 import { Effect } from 'effect'
-import { createError } from 'evlog'
 
-import { ORPC_ERRORS } from '#/constants/orpc-errors'
 import {
 	BlogSourceError,
 	getBlogRevision,
@@ -54,12 +52,12 @@ export const blogRouter = {
 				},
 				catch: (error) => {
 					if (error instanceof PostNotFoundError) {
-						return createError({
-							code: 'NOT_FOUND',
-							...ORPC_ERRORS.NOT_FOUND,
-							why: 'The article is missing or unpublished.',
-							fix: 'Check the slug or choose a published article.',
-							link: '/blog',
+						return errors.NOT_FOUND({
+							data: {
+								why: 'The article is missing or unpublished.',
+								fix: 'Check the slug or choose a published article.',
+								link: '/blog',
+							},
 						})
 					}
 					if (isRateLimit(error)) {

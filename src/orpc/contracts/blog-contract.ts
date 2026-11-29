@@ -1,6 +1,7 @@
 import { openapi } from '@orpc/openapi'
 import { z } from 'zod'
 
+import { ORPC_ERRORS } from '#/constants/orpc-errors'
 import { baseContract } from '#/orpc/contracts/base-contract'
 
 const slugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
@@ -93,6 +94,12 @@ export const blogContract = {
 		.output(z.array(blogMetadataSchema)),
 
 	getBySlug: baseContract
+		.errors({
+			NOT_FOUND: {
+				...ORPC_ERRORS.NOT_FOUND,
+				data: z.object({ why: textSchema, fix: textSchema, link: textSchema }),
+			},
+		})
 		.meta(
 			openapi({
 				path: '/blogs/{slug}',

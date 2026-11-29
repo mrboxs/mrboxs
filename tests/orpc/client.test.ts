@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { QueryClient } from '@tanstack/react-query'
 
+import { safe } from '@orpc/client'
+
 import { getContext } from '#/integrations/tanstack-query/root-provider'
-import { getPostBySlug, listPosts } from '#/lib/blog.server'
+import { getPostBySlug, listPosts, PostNotFoundError } from '#/lib/blog.server'
 import { client, orpc } from '#/orpc/client'
 import { rpcHandler } from '#/orpc/handlers'
 
@@ -46,6 +48,24 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('isomorphic oRPC browser client', () => {
+	it('preserves the declared not-found payload over browser RPC', async () => {
+		vi.mocked(getPostBySlug).mockRejectedValue(new PostNotFoundError())
+
+		const { definedError } = await safe(
+			client.blog.getBySlug({ params: { slug: 'missing' } })
+		)
+		if (definedError?.code !== 'NOT_FOUND') {
+			throw new Error('Expected a declared NOT_FOUND error', {
+				cause: definedError,
+			})
+		}
+		expect(definedError.data.why).toBe('The article is missing or unpublished.')
+		expect(definedError.data.fix).toBe(
+			'Check the slug or choose a published article.'
+		)
+		expect(definedError.data.link).toBe('/blog')
+	})
+
 	it('uses the current origin and shares loader/hook query keys without repeat fetches', async () => {
 		const queryClient = new QueryClient()
 		try {
