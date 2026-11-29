@@ -21,7 +21,7 @@ export const site = {
 	get origin() {
 		return getAppOrigin()
 	},
-	description: profile.taglines.join(' '),
+	description: `${profile.displayName} is a web developer from ${profile.location}, and the artist behind the “${profile.music.releaseTitle}” remix on Spotify.`,
 	blogDescription: "Things I've built, tried, and figured out.",
 	language: 'en',
 	locale: 'en_US',

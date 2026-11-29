@@ -1,3 +1,5 @@
+const spotifyArtistId = '1Urv81hjLZGr0B1VhKEbG6'
+
 // Demo content until the portfolio's personal information is supplied.
 export const profile = {
 	displayName: 'MrBoxs',
@@ -13,6 +15,11 @@ export const profile = {
 	location: 'Subang, Indonesia',
 	timeZone: 'Asia/Jakarta',
 	email: 'mrboxs@marvagency.net',
+	music: {
+		releaseTitle: 'Istilah Kata',
+		spotifyArtistId,
+		spotifyArtistUrl: `https://open.spotify.com/artist/${spotifyArtistId}`,
+	},
 	socials: [
 		{ name: 'x', label: 'X', href: 'https://x.com/isntboxs' },
 		{ name: 'github', label: 'GitHub', href: 'https://github.com/mrboxs' },

@@ -9,7 +9,7 @@ import {
 	jsonLd,
 	unavailableHead,
 } from '#/lib/seo'
-import { publicUrl, site } from '#/lib/site'
+import { publicUrl } from '#/lib/site'
 
 import { blogMetadata } from '../helpers/blog'
 
@@ -32,16 +32,18 @@ function parseGraph(value: string): Array<Record<string, unknown>> {
 }
 
 describe('page metadata', () => {
-	it('uses the configured origin and the existing profile for home previews', () => {
+	it('uses the canonical portfolio URL and identifies the same person across profiles', () => {
 		const head = homeHead()
+		const description =
+			'MrBoxs is a web developer from Subang, Indonesia, and the artist behind the “Istilah Kata” remix on Spotify.'
 		expect(head.links).toContainEqual({
 			rel: 'canonical',
 			href: 'https://portfolio.example.test/',
 		})
 		expect(head.meta).toEqual(
 			expect.arrayContaining([
-				{ title: "MrBoxs | Things I've built, tried, and figured out." },
-				{ name: 'description', content: site.description },
+				{ title: 'MrBoxs | Web Developer & Music Producer' },
+				{ name: 'description', content: description },
 				{ property: 'og:image', content: publicUrl('/og/default.png') },
 				{ property: 'og:image:width', content: '1200' },
 				{ property: 'og:image:height', content: '630' },
@@ -54,8 +56,14 @@ describe('page metadata', () => {
 			(entity: Record<string, unknown>) => entity['@type'] === 'Person'
 		)
 		expect(person).toMatchObject({
+			'@id': publicUrl('/#person'),
 			name: 'MrBoxs',
-			sameAs: ['https://x.com/isntboxs', 'https://github.com/mrboxs'],
+			description,
+			sameAs: [
+				'https://x.com/isntboxs',
+				'https://github.com/mrboxs',
+				'https://open.spotify.com/artist/1Urv81hjLZGr0B1VhKEbG6',
+			],
 		})
 		expect(person).not.toHaveProperty('telephone')
 		expect(person).not.toHaveProperty('jobTitle')

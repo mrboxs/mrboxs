@@ -21,7 +21,7 @@ function siteGraph() {
 			url: publicUrl('/'),
 			image: profile.avatar,
 			description: site.description,
-			sameAs: site.socials,
+			sameAs: [...site.socials, profile.music.spotifyArtistUrl],
 		},
 		{
 			'@type': 'WebSite',
@@ -46,7 +46,7 @@ export function seoHead(options: {
 	entities?: Array<Record<string, unknown>>
 }) {
 	const image = publicUrl(options.image ?? '/og/default.png')
-	const imageAlt = options.imageAlt ?? `${site.name}. ${site.description}`
+	const imageAlt = options.imageAlt ?? site.description
 	return {
 		meta: [
 			{ title: options.title },
@@ -109,7 +109,7 @@ export function unavailableHead() {
 
 export function homeHead() {
 	return seoHead({
-		title: `${site.name} | Things I've built, tried, and figured out.`,
+		title: `${site.name} | Web Developer & Music Producer`,
 		description: site.description,
 		path: '/',
 		entities: [

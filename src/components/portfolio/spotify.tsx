@@ -1,8 +1,8 @@
 import { IconBrandSpotify } from '@tabler/icons-react'
 
-const artistId = '1Urv81hjLZGr0B1VhKEbG6'
-const artistUrl = `https://open.spotify.com/artist/${artistId}`
-const embedUrl = `https://open.spotify.com/embed/artist/${artistId}?theme=0`
+import { profile } from '#/data/profile'
+
+const embedUrl = `https://open.spotify.com/embed/artist/${profile.music.spotifyArtistId}?theme=0`
 
 export function Spotify() {
 	return (
@@ -19,16 +19,16 @@ export function Spotify() {
 					Music
 				</h2>
 				<a
-					href={artistUrl}
+					href={profile.music.spotifyArtistUrl}
 					className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 				>
 					<IconBrandSpotify className="size-4 shrink-0" aria-hidden="true" />
-					Open on Spotify
+					{profile.displayName} on Spotify
 				</a>
 			</header>
 			<div className="px-2 py-4 sm:px-4">
 				<iframe
-					title="MrBoxs top tracks on Spotify"
+					title={`${profile.displayName} top tracks on Spotify`}
 					src={embedUrl}
 					width="100%"
 					height="352"
