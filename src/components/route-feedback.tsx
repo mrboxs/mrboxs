@@ -7,14 +7,8 @@ import { ORPCError } from '@orpc/client'
 import { IconRefresh } from '@tabler/icons-react'
 import { cn } from 'cn'
 
+import { BlogPostGridSkeleton } from '#/components/blog/blog-post-grid'
 import { Button, buttonVariants } from '#/components/ui/button'
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from '#/components/ui/card'
 import {
 	Empty,
 	EmptyContent,
@@ -134,18 +128,18 @@ export function PageNotFound({ scope = 'page' }: { scope?: Scope }) {
 		<PageStatus
 			code="404"
 			scope={scope}
-			title={blog ? 'Tulisan tidak ditemukan' : 'Page not found'}
+			title={blog ? 'Post not found' : 'Page not found'}
 			description={
 				blog
-					? 'Tulisan ini tidak tersedia. Kamu bisa menemukan tulisan lainnya di blog.'
+					? 'This post is unavailable. Browse the blog for other posts.'
 					: 'There’s no page at this address. Return home or explore the blog.'
 			}
 		>
 			<PageLink to={blog ? '/blog' : '/'} primary>
-				{blog ? 'Kembali ke daftar tulisan' : 'Back to home'}
+				{blog ? 'Back to blog' : 'Back to home'}
 			</PageLink>
 			<PageLink to={blog ? '/' : '/blog'}>
-				{blog ? 'Beranda' : 'Browse blog'}
+				{blog ? 'Back to home' : 'Browse blog'}
 			</PageLink>
 		</PageStatus>
 	)
@@ -169,34 +163,20 @@ export function PageError({
 	const backTo = pathname === '/' || (blog && !blogIndex) ? '/blog' : '/'
 	const rateLimited =
 		error instanceof ORPCError && error.code === 'TOO_MANY_REQUESTS'
-	const copy = blog
-		? {
-				title: 'Tulisan belum bisa dimuat',
-				description:
-					'Terjadi kesalahan saat mengambil tulisan. Silakan coba lagi.',
-				rateLimited: 'Batas permintaan sumber tercapai. Coba lagi nanti.',
-				retry: 'Coba lagi',
-				retrying: 'Mencoba lagi…',
-				home: 'Beranda',
-				blog: 'Kembali ke daftar tulisan',
-			}
-		: {
-				title: 'Something went wrong',
-				description:
-					'We couldn’t load this page. Try again, or head back to the portfolio.',
-				rateLimited: 'Too many requests. Wait a little before trying again.',
-				retry: 'Try again',
-				retrying: 'Trying again…',
-				home: 'Back to home',
-				blog: 'Browse blog',
-			}
+	const description = blog
+		? 'Try again in a moment.'
+		: 'We couldn’t load this page. Try again, or head back to the portfolio.'
 
 	return (
 		<PageStatus
 			code={rateLimited ? '429' : '500'}
 			scope={scope}
-			title={copy.title}
-			description={rateLimited ? copy.rateLimited : copy.description}
+			title={blog ? 'Couldn’t load the blog' : 'Something went wrong'}
+			description={
+				rateLimited
+					? 'Too many requests. Wait a little before trying again.'
+					: description
+			}
 			alert
 		>
 			<Button
@@ -208,10 +188,10 @@ export function PageError({
 				}}
 			>
 				<IconRefresh data-icon="inline-start" aria-hidden="true" />
-				{loading ? copy.retrying : copy.retry}
+				{loading ? 'Trying again…' : 'Try again'}
 			</Button>
 			<PageLink to={backTo}>
-				{backTo === '/blog' ? copy.blog : copy.home}
+				{backTo === '/blog' ? 'Browse blog' : 'Back to home'}
 			</PageLink>
 		</PageStatus>
 	)
@@ -236,24 +216,6 @@ function HeadingSkeleton() {
 	)
 }
 
-function PostCardSkeleton() {
-	return (
-		<Card variant="ghost" className="pointer-events-none gap-2 p-2">
-			<CardContent className="px-0">
-				<Skeleton className="aspect-1200/630 w-full rounded-xl" />
-			</CardContent>
-			<CardHeader className="gap-2 p-2">
-				<CardTitle>
-					<Skeleton className="h-5 w-5/6" />
-				</CardTitle>
-				<CardDescription>
-					<Skeleton className="h-4 w-24" />
-				</CardDescription>
-			</CardHeader>
-		</Card>
-	)
-}
-
 export function PagePending({
 	layout = 'page',
 }: {
@@ -261,8 +223,8 @@ export function PagePending({
 }) {
 	const label = {
 		page: 'Loading page…',
-		posts: 'Memuat daftar tulisan…',
-		post: 'Memuat tulisan…',
+		posts: 'Loading posts…',
+		post: 'Loading post…',
 	}[layout]
 	return (
 		<PageFrame id="pending-content">
@@ -277,12 +239,7 @@ export function PagePending({
 							<div className="screen-line-bottom p-2">
 								<Skeleton className="h-12 w-full rounded-lg md:pointer-fine:h-9" />
 							</div>
-							<div className="grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2">
-								<PostCardSkeleton />
-								<PostCardSkeleton />
-								<PostCardSkeleton />
-								<PostCardSkeleton />
-							</div>
+							<BlogPostGridSkeleton />
 						</>
 					) : (
 						<div className="flex flex-col gap-8 px-4 pt-8">

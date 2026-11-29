@@ -157,7 +157,10 @@ it('keeps loading local to the section and does not invent a count before the em
 	expect(container.querySelector('section')?.getAttribute('aria-busy')).toBe(
 		'true'
 	)
-	expect(container.querySelector('output')?.textContent).toBe('Memuat tulisan…')
+	expect(container.querySelector('output')?.textContent).toBe('Loading posts…')
+	expect(
+		container.querySelectorAll('ul[aria-hidden="true"] [data-slot="card"]')
+	).toHaveLength(4)
 	expect(container.querySelector('sup')).toBeNull()
 	expect(updates).not.toHaveBeenCalled()
 	await tick(() => resolvePosts?.([]))
@@ -166,9 +169,8 @@ it('keeps loading local to the section and does not invent a count before the em
 		'false'
 	)
 	expect(container.querySelector('sup')?.textContent).toBe('(0)')
-	expect(container.textContent).toContain(
-		'Belum ada tulisan yang dipublikasikan.'
-	)
+	expect(container.textContent).toContain('No posts published yet.')
+	expect(container.querySelector('[data-slot="skeleton"]')).toBeNull()
 	expect(container.querySelector('a[href="/blog"]')).not.toBeNull()
 })
 
@@ -176,7 +178,7 @@ it('recovers from a source failure using the section retry button', async () => 
 	vi.mocked(listPosts).mockRejectedValueOnce(new Error('private-source-detail'))
 	await render()
 	expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-		'Tulisan belum bisa dimuat.'
+		'Couldn’t load posts.'
 	)
 	expect(container.textContent).not.toContain('private-source-detail')
 	expect(container.querySelector('sup')).toBeNull()

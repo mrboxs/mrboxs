@@ -4,7 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { HotkeyManager, KeyStateTracker } from '@tanstack/react-hotkeys'
 import { focusManager, type QueryClient } from '@tanstack/react-query'
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
+import {
+	createMemoryHistory,
+	RouterContextProvider,
+	RouterProvider,
+} from '@tanstack/react-router'
 
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -471,7 +475,7 @@ describe('blog routes', () => {
 		expect(container.textContent).not.toContain('Published without a reload')
 		await advancePolling(2)
 		expect(container.textContent).toContain('Published without a reload')
-		expect(container.textContent).toContain('2 tulisan')
+		expect(container.textContent).toContain('2 posts')
 		expect(listPosts).toHaveBeenCalledTimes(2)
 		await advancePolling(5_001)
 		expect(getBlogRevision).toHaveBeenCalledTimes(3)
@@ -535,7 +539,7 @@ describe('blog routes', () => {
 		vi.mocked(getPostBySlug).mockRejectedValue(new PostNotFoundError())
 		await advancePolling(5_001)
 		expect(container.querySelector('article')).toBeNull()
-		expect(container.textContent).toContain('Tulisan tidak ditemukan')
+		expect(container.textContent).toContain('Post not found')
 	})
 
 	it.each(['list', 'article'] as const)(
@@ -738,6 +742,54 @@ describe('blog routes', () => {
 		expect(getBlogRevision).toHaveBeenCalledTimes(1)
 	})
 
+	it('links to the blog from the header and marks the blog section active', async () => {
+		const { SiteHeader } = await import('#/components/site-header')
+		const { TooltipProvider } = await import('#/components/ui/tooltip')
+		router.update({
+			history: createMemoryHistory({ initialEntries: ['/'] }),
+			context: router.options.context,
+		})
+		await router.load()
+		await actAndFlush(() =>
+			root.render(
+				<RouterContextProvider router={router}>
+					<TooltipProvider>
+						<SiteHeader />
+					</TooltipProvider>
+				</RouterContextProvider>
+			)
+		)
+
+		const link = container.querySelector<HTMLAnchorElement>(
+			'nav[aria-label="Primary"] a[href="/blog"]'
+		)
+		if (!link) throw new Error('Missing header blog link')
+		expect(link.textContent).toBe('Blog')
+		expect(link.hasAttribute('data-active')).toBe(false)
+
+		await act(async () => {
+			link.click()
+			await router.load()
+		})
+		expect(router.state.location.pathname).toBe('/blog')
+		expect(link.hasAttribute('data-active')).toBe(true)
+		expect(link.getAttribute('aria-current')).toBe('page')
+
+		await act(() =>
+			router.navigate({
+				to: '/blog/$slug',
+				params: { slug: blogPost.slug },
+				hash: 'content',
+			})
+		)
+		expect(link.hasAttribute('data-active')).toBe(true)
+		expect(link.getAttribute('aria-current')).toBe('page')
+
+		await act(() => router.navigate({ to: '/' }))
+		expect(link.hasAttribute('data-active')).toBe(false)
+		expect(link.hasAttribute('aria-current')).toBe(false)
+	})
+
 	it('renders list data through the oRPC Query cache and follows the detail link', async () => {
 		await renderPath('/blog')
 		expect(container.textContent).toContain(blogMetadata.title)
@@ -752,7 +804,7 @@ describe('blog routes', () => {
 		expect(container.querySelector('time')?.getAttribute('datetime')).toBe(
 			blogMetadata.publishedAt
 		)
-		expect(container.textContent).toContain('1 tulisan')
+		expect(container.textContent).toContain('1 post')
 		expect(listPosts).toHaveBeenCalledTimes(1)
 		const link = container.querySelector<HTMLAnchorElement>(
 			'a[href="/blog/tulisan-pertama"]'
@@ -813,7 +865,7 @@ describe('blog routes', () => {
 		await searchFor('not-a-matching-post')
 		expect(container.textContent).toContain('No posts found.')
 		expect(container.querySelector('output')?.textContent).toBe(
-			'0 tulisan ditemukan.'
+			'0 posts found.'
 		)
 		expect(container.querySelector('#blog-post-list h2')).toBeNull()
 		const clear = container.querySelector<HTMLButtonElement>(
@@ -826,7 +878,7 @@ describe('blog routes', () => {
 		expect(container.querySelector('#blog-post-list h2')?.textContent).toBe(
 			blogMetadata.title
 		)
-		expect(container.querySelector('output')?.textContent).toBe('1 tulisan')
+		expect(container.querySelector('output')?.textContent).toBe('1 post')
 		expect(
 			container.querySelector('button[aria-label="Clear search"]')
 		).toBeNull()
@@ -894,10 +946,8 @@ describe('blog routes', () => {
 	it('shows an empty list instead of treating it as an error', async () => {
 		vi.mocked(listPosts).mockResolvedValue([])
 		await renderPath('/blog')
-		expect(container.textContent).toContain('0 tulisan')
-		expect(container.textContent).toContain(
-			'Belum ada tulisan yang dipublikasikan.'
-		)
+		expect(container.textContent).toContain('0 posts')
+		expect(container.textContent).toContain('No posts published yet.')
 	})
 
 	it('places the published cover between the description and body and prioritizes it over body images', async () => {
@@ -1241,9 +1291,16 @@ describe('blog routes', () => {
 			})
 			try {
 				expect(container.querySelector('h1 output')?.textContent).toBe(
-					kind === 'list' ? 'Memuat daftar tulisan…' : 'Memuat tulisan…'
+					kind === 'list' ? 'Loading posts…' : 'Loading post…'
 				)
 				expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+				if (kind === 'list') {
+					expect(
+						container.querySelectorAll(
+							'ul[aria-hidden="true"] [data-slot="card"]'
+						)
+					).toHaveLength(4)
+				}
 			} finally {
 				await act(async () => {
 					release?.()
@@ -1272,14 +1329,14 @@ describe('blog routes', () => {
 			expect(
 				router.state.matches.some((match) => match.status === 'notFound')
 			).toBe(true)
-			expect(container.textContent).toContain('Tulisan tidak ditemukan')
+			expect(container.textContent).toContain('Post not found')
 			expect(container.querySelector('article')).toBeNull()
 		}
 	)
 
 	it('treats invalid URL slugs as missing pages without reaching GitHub', async () => {
 		await renderPath('/blog/Invalid-Slug')
-		expect(container.textContent).toContain('Tulisan tidak ditemukan')
+		expect(container.textContent).toContain('Post not found')
 		expect(getPostBySlug).not.toHaveBeenCalled()
 	})
 
@@ -1294,7 +1351,7 @@ describe('blog routes', () => {
 			if (kind === 'list') vi.mocked(listPosts).mockRejectedValue(error)
 			else vi.mocked(getPostBySlug).mockRejectedValue(error)
 			await renderPath(kind === 'list' ? '/blog' : `/blog/${blogPost.slug}`)
-			expect(container.textContent).toContain('Tulisan belum bisa dimuat')
+			expect(container.textContent).toContain('Couldn’t load the blog')
 			expect(container.textContent).not.toMatch(/private-draft|secret-field/)
 			expect(
 				container.querySelector(`a[href="${kind === 'list' ? '/' : '/blog'}"]`)
@@ -1308,7 +1365,7 @@ describe('blog routes', () => {
 				await router.load()
 			})
 			expect(container.textContent).toContain(blogMetadata.title)
-			expect(container.textContent).not.toContain('Tulisan belum bisa dimuat')
+			expect(container.textContent).not.toContain('Couldn’t load the blog')
 		}
 	)
 })

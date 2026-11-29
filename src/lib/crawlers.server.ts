@@ -6,7 +6,12 @@ import type { PostMetadata } from '#/lib/blog'
 import { BlogSourceError, getPostBySlug, listPosts } from '#/lib/blog.server'
 import { postPath, publicUrl, site } from '#/lib/site'
 
-export type CrawlerDocument = 'robots' | 'sitemap' | 'llms' | 'llms-full'
+export type CrawlerDocument =
+	| 'robots'
+	| 'sitemap'
+	| 'rss'
+	| 'llms'
+	| 'llms-full'
 
 function xml(value: string): string {
 	return value
@@ -33,6 +38,31 @@ ${posts
 	})
 	.join('\n')}
 </urlset>`
+}
+
+function rss(posts: Array<PostMetadata>): string {
+	const items = posts.map((post) => {
+		const url = xml(publicUrl(postPath(post.slug)))
+		return `<item>
+<title>${xml(post.title)}</title>
+<link>${url}</link>
+<guid isPermaLink="true">${url}</guid>
+<description>${xml(xml(post.description))}</description>
+<pubDate>${new Date(post.publishedAt).toUTCString()}</pubDate>
+</item>`
+	})
+
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>${xml(`${site.name} Blog`)}</title>
+<link>${xml(publicUrl('/blog'))}</link>
+<description>${xml(site.blogDescription)}</description>
+<language>${xml(site.language)}</language>
+<atom:link href="${xml(publicUrl('/rss.xml'))}" rel="self" type="application/rss+xml" />
+${items.join('\n')}
+</channel>
+</rss>`
 }
 
 function siteSummary(): string {
@@ -82,7 +112,9 @@ export async function handleCrawlerRequest(
 		'Content-Type':
 			document === 'sitemap'
 				? 'application/xml; charset=utf-8'
-				: 'text/plain; charset=utf-8',
+				: document === 'rss'
+					? 'application/rss+xml; charset=utf-8'
+					: 'text/plain; charset=utf-8',
 		'X-Content-Type-Options': 'nosniff',
 		'Content-Security-Policy': "default-src 'none'; sandbox",
 	})
@@ -104,6 +136,7 @@ export async function handleCrawlerRequest(
 	try {
 		const posts = await listPosts()
 		if (document === 'sitemap') return respond(sitemap(posts))
+		if (document === 'rss') return respond(rss(posts))
 		if (document === 'llms') return respond(llmsIndex(posts))
 		const articles = await Promise.all(
 			posts.map(async (metadata) => {
