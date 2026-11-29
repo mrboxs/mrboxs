@@ -13,6 +13,7 @@
         "@octokit/rest": "^22.0.1",
         "@orpc/client": "^2.0.0-beta.50",
         "@orpc/contract": "^2.0.0-beta.50",
+        "@orpc/effect": "2.0.0-beta.50",
         "@orpc/evlog": "^2.0.0-beta.50",
         "@orpc/json-schema": "^2.0.0-beta.50",
         "@orpc/openapi": "^2.0.0-beta.50",
@@ -502,6 +503,8 @@
     "@orpc/client": ["@orpc/client@2.0.0-beta.50", "", { "dependencies": { "@orpc/shared": "2.0.0-beta.50", "@standard-server/core": "~0.16.0", "@standard-server/fetch": "~0.16.0", "@standard-server/peer": "~0.16.0" } }, "sha512-RGn2PMJeEahpFw9pakNxVsm2FIo4A4eu/99weL2u3poTFYp128H4OuL86e1Dh0ThU9QKpqCWtItgjwvRvQZY7Q=="],
 
     "@orpc/contract": ["@orpc/contract@2.0.0-beta.50", "", { "dependencies": { "@orpc/client": "2.0.0-beta.50", "@orpc/shared": "2.0.0-beta.50", "@standard-schema/spec": "^1.1.0" } }, "sha512-LizE0mabmcTUm849dC306xUoGeiWwXN+OA4njptAddcPLph0o1sUPPAXlXzK7Dw9r7S9CzGlI/kqt2AsND6dxg=="],
+
+    "@orpc/effect": ["@orpc/effect@2.0.0-beta.50", "", { "dependencies": { "@orpc/client": "2.0.0-beta.50", "@orpc/contract": "2.0.0-beta.50", "@orpc/json-schema": "2.0.0-beta.50", "@orpc/server": "2.0.0-beta.50", "@orpc/shared": "2.0.0-beta.50" }, "peerDependencies": { "effect": ">=4.0.0" } }, "sha512-NWS5p1oiZ/qi2VVBWnHIiB1kNhzQFxqmMGCy++4UsEJ5oYS/AJDAPTfKYQFsrOMtmxCGty4oOHUnw0NLCRbgMg=="],
 
     "@orpc/evlog": ["@orpc/evlog@2.0.0-beta.50", "", { "dependencies": { "@orpc/client": "2.0.0-beta.50", "@orpc/server": "2.0.0-beta.50", "@orpc/shared": "2.0.0-beta.50", "@standard-server/core": "~0.16.0" }, "peerDependencies": { "evlog": ">=2.18.1" } }, "sha512-zXnC4ZltbprVTL5dxPy212DjkVWatqIQQ6bnX1rYf35ICZLCc2b2BnIjelTcs8UvVBBuyZXqCpw+RxSYBFAahQ=="],
 
