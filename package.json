@@ -6,8 +6,7 @@
 		"#/*": "./src/*"
 	},
 	"scripts": {
-		"doctor": "vpx react-doctor",
-		"prepare": "vp config && vpx void prepare"
+		"prepare": "vp config && vpx void prepare && effect-tsgo patch --typescript --oxlint --tsrs"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.9.0",
@@ -46,6 +45,7 @@
 		"class-variance-authority": "^0.7.1",
 		"cn": "^0.5.2",
 		"date-fns": "^4.4.0",
+		"effect": "^4.1.7",
 		"evlog": "^2.37.1",
 		"motion": "^14.13.0",
 		"next-themes": "^0.4.6",
@@ -66,6 +66,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
+		"@effect/tsgo": "^0.74.1",
 		"@rolldown/plugin-babel": "^0.2.3",
 		"@tanstack/devtools-vite": "0.8.6",
 		"@tanstack/eslint-plugin-query": "^5.107.1",
@@ -81,8 +82,6 @@
 		"es-module-lexer": "^3.0.4",
 		"eslint-plugin-react-hooks": "^7.1.1",
 		"happy-dom": "^21.0.4",
-		"oxlint-plugin-react-doctor": "^0.9.22",
-		"react-doctor": "^0.9.22",
 		"tsrs": "7.1.0-beta.tsrs4",
 		"typescript": "^7.0.2",
 		"vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",

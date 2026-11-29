@@ -12,6 +12,8 @@ import { voidPlugin } from 'void'
 
 import process from 'node:process'
 
+import { recommended } from '@effect/tsgo/oxlint-presets'
+
 import { vercelOgWorker } from './scripts/vercel-og'
 
 const chunkSizeBudget: Plugin = {
@@ -156,24 +158,11 @@ const config = defineConfig({
 				name: 'eslint-tanstack-query',
 				specifier: '@tanstack/eslint-plugin-query',
 			},
-			{
-				name: 'react-doctor',
-				specifier: 'oxlint-plugin-react-doctor',
-			},
 		],
+		extends: [recommended],
 		rules: {
 			// Vite+
 			'vite-plus/prefer-vite-plus-imports': 'error',
-
-			// React Doctor: checks not covered by the native React rules below.
-			'react-doctor/effect-needs-cleanup': 'error',
-			'react-doctor/no-default-props': 'error',
-			'react-doctor/no-derived-useState': 'warn',
-			'react-doctor/no-effect-event-handler': 'warn',
-			'react-doctor/no-fetch-in-effect': 'warn',
-			'react-doctor/no-giant-component': 'warn',
-			'react-doctor/no-prop-types': 'error',
-			'react-doctor/no-react-dom-deprecated-apis': 'error',
 
 			// TanStack Router and Query
 			'eslint-tanstack-query/exhaustive-deps': 'error',
