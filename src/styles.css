@@ -177,6 +177,13 @@
 	--radius-2xl: calc(var(--radius) * 1.8);
 	--radius-3xl: calc(var(--radius) * 2.2);
 	--radius-4xl: calc(var(--radius) * 2.6);
+	--animate-clock-colon: clock-colon 2s step-end infinite;
+
+	@keyframes clock-colon {
+		50% {
+			opacity: 0;
+		}
+	}
 }
 
 @layer base {
@@ -264,27 +271,25 @@
 		background-size: 10px 10px;
 	}
 
+	.info-icon,
+	.social-link {
+		@apply flex shrink-0 items-center justify-center border border-foreground bg-background text-foreground select-none dark:border-muted-foreground;
+	}
+
 	.info-icon {
-		display: flex;
-		width: 1.5rem;
-		height: 1.5rem;
-		flex-shrink: 0;
-		align-items: center;
-		justify-content: center;
-		border: 1px solid
-			color-mix(in oklab, var(--muted-foreground) 15%, transparent);
-		border-radius: var(--radius-md);
-		background: var(--muted);
-		color: var(--muted-foreground);
-		box-shadow:
-			0 0 0 1px var(--background),
-			0 0 0 2px var(--line);
+		@apply size-6;
 	}
 
 	.info-icon svg {
-		width: 1rem;
-		height: 1rem;
-		stroke-width: 1.5;
+		@apply size-4;
+	}
+
+	.social-link {
+		@apply size-8 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-muted motion-reduce:transition-none;
+	}
+
+	.social-link svg {
+		@apply pointer-events-none size-4.5;
 	}
 
 	.profile-link {
@@ -305,10 +310,6 @@
 		outline: 2px solid var(--foreground);
 		outline-offset: 4px;
 		border-radius: 2px;
-	}
-
-	.social-link {
-		box-shadow: none;
 	}
 
 	.contribution-calendar {

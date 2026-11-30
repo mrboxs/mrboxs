@@ -21,7 +21,7 @@ function siteGraph() {
 			url: publicUrl('/'),
 			image: profile.avatar,
 			description: site.description,
-			sameAs: [...site.socials, profile.music.spotifyArtistUrl],
+			sameAs: site.socials,
 		},
 		{
 			'@type': 'WebSite',

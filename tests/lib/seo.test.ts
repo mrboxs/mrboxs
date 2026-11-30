@@ -62,6 +62,9 @@ describe('page metadata', () => {
 			sameAs: [
 				'https://x.com/isntboxs',
 				'https://github.com/mrboxs',
+				'https://instagram.com/mrboxs',
+				'https://tiktok.com/@thrdofboxs',
+				'https://youtube.com/@isntboxs',
 				'https://open.spotify.com/artist/1Urv81hjLZGr0B1VhKEbG6',
 			],
 		})

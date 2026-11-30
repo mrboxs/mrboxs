@@ -168,15 +168,13 @@ export function SiteFooter() {
 					<dl className="grid grid-cols-2 gap-x-4 p-4">
 						<FooterField label="Links">
 							<ul>
-								{profile.socials
-									.filter(({ name }) => name !== 'linkedin')
-									.map(({ name, label, href }) => (
-										<li key={name}>
-											<a href={href} className={footerLink}>
-												{label}
-											</a>
-										</li>
-									))}
+								{profile.socials.map(({ name, label, href }) => (
+									<li key={name}>
+										<a href={href} className={footerLink}>
+											{label}
+										</a>
+									</li>
+								))}
 								<li>
 									<a href="/rss.xml" className={footerLink}>
 										RSS

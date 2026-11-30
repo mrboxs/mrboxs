@@ -3,8 +3,6 @@ import { useSyncExternalStore } from 'react'
 
 import {
 	IconBrandGithub,
-	IconBrandLinkedin,
-	IconBrandX,
 	IconClock,
 	IconCode,
 	IconMail,
@@ -12,7 +10,6 @@ import {
 } from '@tabler/icons-react'
 import { cn } from 'cn'
 
-import { Button } from '#/components/ui/button'
 import {
 	Tooltip,
 	TooltipContent,
@@ -22,6 +19,7 @@ import { profile } from '#/data/profile'
 import { formatProfileClock } from '#/lib/profile-clock'
 
 import { HandwrittenArrow, HandwrittenNote } from './dimensions'
+import { socialLinkIcons } from './social-link-icons'
 
 function InfoItem({
 	icon,
@@ -66,18 +64,24 @@ function LocalTime() {
 		getMinute,
 		getServerMinute
 	)
+	const timestamp = minute === null ? null : minute * 60000
 	const clock =
-		minute === null
-			? null
-			: formatProfileClock(minute * 60000, profile.timeZone)
+		timestamp === null ? null : formatProfileClock(timestamp, profile.timeZone)
+	const [hour, minutesAndPeriod] = clock?.time.split(':') ?? []
 
 	return (
 		<InfoItem icon={<IconClock />}>
-			<span
-				className="inline-flex flex-wrap gap-x-2 tabular-nums"
-				aria-label="Current time in Jakarta"
-			>
-				<time>{clock?.time ?? '--:-- --'}</time>
+			<span className="inline-flex flex-wrap gap-x-2 tabular-nums">
+				<span className="sr-only">Current time in Jakarta: </span>
+				{timestamp === null ? (
+					<span>--:-- --</span>
+				) : (
+					<time dateTime={new Date(timestamp).toISOString()}>
+						{hour}
+						<span className="motion-safe:animate-clock-colon">:</span>
+						{minutesAndPeriod}
+					</time>
+				)}
 				<span className="text-muted-foreground">
 					{clock?.difference ?? '// Jakarta'}
 				</span>
@@ -138,39 +142,26 @@ export function PersonalInformation() {
 	)
 }
 
-const socialIcons = {
-	x: IconBrandX,
-	github: IconBrandGithub,
-	linkedin: IconBrandLinkedin,
-}
-
 export function SocialLinks() {
 	return (
 		<section
 			className="screen-line-bottom relative border-x border-line p-4"
 			aria-label="Social links"
 		>
-			<ul className="flex flex-wrap gap-2">
+			<ul className="flex flex-wrap gap-2 max-[22rem]:gap-x-1">
 				{profile.socials.map((social) => {
-					const Icon = socialIcons[social.name]
+					const Icon = socialLinkIcons[social.name]
 					return (
 						<li key={social.name}>
 							<Tooltip>
 								<TooltipTrigger
 									render={
-										<Button
+										<a
 											className="social-link"
-											variant="outline"
-											size="icon"
-											nativeButton={false}
-											render={
-												<a
-													href={social.href}
-													target="_blank"
-													rel="noopener noreferrer"
-													aria-label={social.label}
-												/>
-											}
+											href={social.href}
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label={social.label}
 										/>
 									}
 								>
