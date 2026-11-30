@@ -21,7 +21,10 @@ const loadGitHubContributions = Effect.gen(function* () {
 				`https://github-contributions-api.jogruber.de/v4/${profile.githubUsername}?y=last`,
 				{ signal, headers: { Accept: 'application/json' } }
 			)
-			if (!response.ok) return null
+			if (!response.ok) {
+				await response.body?.cancel()
+				return null
+			}
 			const payload: unknown = await response.json()
 			return { payload }
 		},

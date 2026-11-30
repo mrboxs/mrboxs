@@ -46,9 +46,10 @@ export const blogRouter = {
 			return yield* Effect.tryPromise({
 				try: async () => {
 					const post = await getPostBySlug(input.params.slug)
-					const { prepareMarkdown } =
-						await import('#/lib/markdown-prepare.server')
-					return { ...post, prepared: await prepareMarkdown(post.body) }
+					const prepared = await import('#/lib/markdown-prepare.server').then(
+						({ prepareMarkdown }) => prepareMarkdown(post.body)
+					)
+					return { ...post, prepared }
 				},
 				catch: (error) => {
 					if (error instanceof PostNotFoundError) {

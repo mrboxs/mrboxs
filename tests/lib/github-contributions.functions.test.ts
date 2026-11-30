@@ -69,6 +69,19 @@ it.each([
 	)
 })
 
+it('cancels an unread HTTP error response body', async () => {
+	const cancel = vi.fn<() => void>()
+	fetch.mockResolvedValue(
+		new Response(new ReadableStream<Uint8Array>({ cancel }), { status: 503 })
+	)
+
+	await expect(getGitHubContributions()).rejects.toThrow(
+		'GitHub activity is temporarily unavailable.'
+	)
+	expect(cancel).toHaveBeenCalledTimes(1)
+	expect(setResponseStatus).toHaveBeenCalledWith(502)
+})
+
 it('aborts a stalled response body at the eight-second deadline', async () => {
 	vi.useFakeTimers()
 	let signal: AbortSignal | null | undefined
