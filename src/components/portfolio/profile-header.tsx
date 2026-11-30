@@ -14,7 +14,7 @@ import {
 export function ProfileHeader() {
 	return (
 		<section
-			className="screen-line-bottom relative isolate grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto] overflow-y-clip border-x border-line"
+			className="screen-line-bottom screen-line-top relative isolate grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto] overflow-y-clip border-x border-line"
 			aria-labelledby="profile-name"
 		>
 			<figure className="relative col-span-2 p-2 sm:col-span-1 sm:col-start-2 sm:p-4">

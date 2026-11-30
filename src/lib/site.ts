@@ -25,9 +25,7 @@ export const site = {
 	blogDescription: "Things I've built, tried, and figured out.",
 	language: 'en',
 	locale: 'en_US',
-	socials: profile.socials
-		.filter((social) => social.name === 'github' || social.name === 'x')
-		.map((social) => social.href),
+	socials: profile.socials.map((social) => social.href),
 } as const
 
 export function publicUrl(path: string): string {

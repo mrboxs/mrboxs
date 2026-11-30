@@ -1,4 +1,5 @@
 const spotifyArtistId = '1Urv81hjLZGr0B1VhKEbG6'
+const spotifyArtistUrl = `https://open.spotify.com/artist/${spotifyArtistId}`
 
 // Demo content until the portfolio's personal information is supplied.
 export const profile = {
@@ -18,15 +19,26 @@ export const profile = {
 	music: {
 		releaseTitle: 'Istilah Kata',
 		spotifyArtistId,
-		spotifyArtistUrl: `https://open.spotify.com/artist/${spotifyArtistId}`,
+		spotifyArtistUrl,
 	},
 	socials: [
 		{ name: 'x', label: 'X', href: 'https://x.com/isntboxs' },
 		{ name: 'github', label: 'GitHub', href: 'https://github.com/mrboxs' },
 		{
-			name: 'linkedin',
-			label: 'LinkedIn (placeholder)',
-			href: 'https://www.linkedin.com/',
+			name: 'instagram',
+			label: 'Instagram',
+			href: 'https://instagram.com/mrboxs',
 		},
+		{
+			name: 'tiktok',
+			label: 'TikTok',
+			href: 'https://tiktok.com/@thrdofboxs',
+		},
+		{
+			name: 'youtube',
+			label: 'YouTube',
+			href: 'https://youtube.com/@isntboxs',
+		},
+		{ name: 'spotify', label: 'Spotify', href: spotifyArtistUrl },
 	],
 } as const
