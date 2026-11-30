@@ -1000,6 +1000,36 @@ describe('blog content service', () => {
 		expect(new Set(signals).size).toBe(signals.length)
 	})
 
+	it('aborts a stalled GitHub request after ten seconds', async () => {
+		vi.useFakeTimers()
+		try {
+			const { service, fetch } = fixture()
+			fetch.mockImplementationOnce(
+				(_url, options) =>
+					new Promise<Response>((_resolve, reject) => {
+						options?.signal?.addEventListener(
+							'abort',
+							() => reject(new DOMException('Request aborted', 'AbortError')),
+							{ once: true }
+						)
+					})
+			)
+			const pending = service.getRevision().catch((error: unknown) => error)
+
+			await vi.advanceTimersByTimeAsync(9_999)
+			expect(fetch).toHaveBeenCalledTimes(1)
+			const signal = fetch.mock.calls[0][1]?.signal
+			expect(signal).toBeInstanceOf(AbortSignal)
+			expect(signal?.aborted).toBe(false)
+
+			await vi.advanceTimersByTimeAsync(1)
+			expect(await pending).toMatchObject({ kind: 'network' })
+			expect(signal?.aborted).toBe(true)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it.each([
 		{ status: 401, message: 'Bad credentials', kind: 'access' },
 		{ status: 403, message: 'Forbidden', kind: 'access' },
