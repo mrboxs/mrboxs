@@ -1,4 +1,5 @@
 import '@tanstack/react-start/server-only'
+import { Effect } from 'effect'
 import type { Code } from 'mdast'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
@@ -81,12 +82,15 @@ export async function prepareMarkdown(content: string) {
 			toHighlight.push(block)
 		}
 	}
-	let nextBlock = 0
-	function highlightNext(): Promise<void> {
-		const block = toHighlight.at(nextBlock++)
-		return block ? highlight(block).then(highlightNext) : Promise.resolve()
-	}
-	// Overlap grammar loading without starting every block at once.
-	await Promise.all([highlightNext(), highlightNext()])
+	await Effect.runPromise(
+		Effect.forEach(
+			toHighlight,
+			(block) => Effect.promise(() => highlight(block)),
+			{
+				concurrency: 2,
+				discard: true,
+			}
+		)
+	)
 	return result
 }
