@@ -14,18 +14,18 @@ import type {
 } from '#/lib/sound-types'
 
 vi.mock('#/lib/sound-engine', () => ({
-	decodeAudioData: vi.fn(),
-	getAudioContext: vi.fn(),
+	decodeAudioData: vi.fn<typeof decodeAudioData>(),
+	getAudioContext: vi.fn<typeof getAudioContext>(),
 }))
 
 class Source {
 	buffer: AudioBuffer | null = null
 	playbackRate = { value: 1 }
 	onended: (() => void) | null = null
-	connect = vi.fn()
-	disconnect = vi.fn()
-	start = vi.fn()
-	stop = vi.fn(() => this.onended?.())
+	connect = vi.fn<(destination: AudioNode) => void>()
+	disconnect = vi.fn<() => void>()
+	start = vi.fn<(when?: number) => void>()
+	stop = vi.fn<() => void>(() => this.onended?.())
 }
 
 const soundA: SoundAsset = {
@@ -86,8 +86,8 @@ beforeEach(() => {
 		createGain: () => {
 			const gain = {
 				gain: { value: 1 },
-				connect: vi.fn(),
-				disconnect: vi.fn(),
+				connect: vi.fn<(destination: AudioNode) => void>(),
+				disconnect: vi.fn<() => void>(),
 			}
 			gains.push(gain)
 			return gain
@@ -116,7 +116,7 @@ it('honors soundEnabled independently of reduced motion', async () => {
 })
 
 it('keeps playing until every overlapping source ends naturally', async () => {
-	const onEnd = vi.fn()
+	const onEnd = vi.fn<() => void>()
 	await render(soundA, { onEnd })
 	act(() => {
 		result[0]()
@@ -135,7 +135,7 @@ it('keeps playing until every overlapping source ends naturally', async () => {
 it.each(['stop', 'pause'] as const)(
 	'%s stops every overlapping source without reporting a natural end',
 	async (command) => {
-		const onEnd = vi.fn()
+		const onEnd = vi.fn<() => void>()
 		await render(soundA, { onEnd })
 		act(() => {
 			result[0]()
@@ -154,7 +154,7 @@ it.each(['stop', 'pause'] as const)(
 )
 
 it('interrupts old playback without calling onEnd', async () => {
-	const onEnd = vi.fn()
+	const onEnd = vi.fn<() => void>()
 	await render(soundA, { interrupt: true, onEnd })
 	act(() => result[0]())
 	act(() => result[0]())
@@ -168,7 +168,7 @@ it('interrupts old playback without calling onEnd', async () => {
 })
 
 it('stops and disconnects every overlapping source on unmount', async () => {
-	const onEnd = vi.fn()
+	const onEnd = vi.fn<() => void>()
 	await render(soundA, { onEnd })
 	act(() => {
 		result[0]()

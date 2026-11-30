@@ -598,7 +598,9 @@ describe('blog Markdown renderer', () => {
 	it('copies whitespace exactly, announces failure, and keeps word wrap across rerenders', async () => {
 		const code = '\tline  \n\n'
 		const content = `\`\`\`unknown\n${code}\n\`\`\``
-		const writeText = vi.fn().mockResolvedValue(undefined)
+		const writeText = vi
+			.fn<Clipboard['writeText']>()
+			.mockResolvedValue(undefined)
 		vi.stubGlobal('navigator', { clipboard: { writeText } })
 		await render(content)
 		expect(find('pre code').textContent).toBe(code)
@@ -644,7 +646,7 @@ describe('blog Markdown renderer', () => {
 			finishFirst = resolve
 		})
 		const writeText = vi
-			.fn()
+			.fn<Clipboard['writeText']>()
 			.mockReturnValueOnce(first)
 			.mockRejectedValueOnce(new Error('denied'))
 		vi.stubGlobal('navigator', { clipboard: { writeText } })
@@ -689,7 +691,7 @@ describe('blog Markdown renderer', () => {
 		expect(html).toContain('data-slot="table"')
 		expect(html).toContain('data-slot="lightbox-trigger"')
 		container.innerHTML = html
-		const recoverable = vi.fn()
+		const recoverable = vi.fn<(error: unknown) => void>()
 		await act(async () => {
 			root = hydrateRoot(container, view(content, props), {
 				onRecoverableError: recoverable,

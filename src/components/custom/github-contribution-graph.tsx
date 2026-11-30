@@ -245,9 +245,6 @@ export const ContributionGraph = ({
 	const labels = { ...DEFAULT_LABELS, ...labelsProp }
 	const labelHeight = fontSize + LABEL_MARGIN
 
-	const year =
-		data.length > 0 ? getYear(parseISO(data[0].date)) : new Date().getFullYear()
-
 	const totalCount =
 		typeof totalCountProp === 'number'
 			? totalCountProp
@@ -259,6 +256,8 @@ export const ContributionGraph = ({
 	if (data.length === 0) {
 		return null
 	}
+
+	const year = getYear(parseISO(data[0].date))
 
 	return (
 		<ContributionGraphContext.Provider

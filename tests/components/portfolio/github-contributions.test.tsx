@@ -10,11 +10,12 @@ import { createRoot, type Root } from 'react-dom/client'
 import { GitHubContributions } from '#/components/portfolio/github-contributions'
 import { githubContributionsQuery } from '#/data/github-contributions'
 import { parseGitHubContributions } from '#/lib/github-contributions'
+import type { getGitHubContributions } from '#/lib/github-contributions.functions'
 
 import { actAndFlush } from '../../helpers/react'
 
 vi.mock('#/lib/github-contributions.functions', () => ({
-	getGitHubContributions: vi.fn(),
+	getGitHubContributions: vi.fn<typeof getGitHubContributions>(),
 }))
 
 let root: Root

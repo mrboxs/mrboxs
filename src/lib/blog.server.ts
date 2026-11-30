@@ -2,6 +2,7 @@ import '@tanstack/react-start/server-only'
 import { env } from 'void/env'
 
 import { Octokit } from '@octokit/rest'
+import { Effect } from 'effect'
 import { parseDocument } from 'yaml'
 import { z } from 'zod'
 
@@ -21,6 +22,7 @@ const repository = {
 	headers: { 'X-GitHub-Api-Version': '2022-11-28' },
 } as const
 const branch = 'main'
+const postReadConcurrency = 4
 const maxBlobBytes = 5 * 1024 * 1024
 const imageTypes: Readonly<Record<string, string>> = {
 	png: 'image/png',
@@ -173,30 +175,40 @@ export class BlogSourceError extends Error {
 	}
 }
 
-async function githubRequest<T>(
+function classifyGitHubError(error: unknown): BlogSourceError {
+	// Octokit errors contain request headers. Never retain or propagate them.
+	const parsed = githubErrorSchema.safeParse(error)
+	const { status, response } = parsed.success ? parsed.data : {}
+	const message = githubMessageSchema.safeParse(response?.data)
+	if (
+		status === 429 ||
+		(status === 403 &&
+			(response?.headers['x-ratelimit-remaining'] === '0' ||
+				response?.headers['retry-after'] !== undefined ||
+				(message.success && /rate limit/i.test(message.data.message))))
+	) {
+		return new BlogSourceError('rate-limit', status)
+	}
+	if (status === 401 || status === 403 || status === 404) {
+		return new BlogSourceError('access', status)
+	}
+	return new BlogSourceError(response ? 'upstream' : 'network', status)
+}
+
+function githubRequest<T>(
 	request: (signal: AbortSignal) => Promise<{ data: T }>
 ): Promise<T> {
-	try {
-		return (await request(AbortSignal.timeout(10_000))).data
-	} catch (error) {
-		// Octokit errors contain request headers. Never retain or propagate them.
-		const parsed = githubErrorSchema.safeParse(error)
-		const { status, response } = parsed.success ? parsed.data : {}
-		const message = githubMessageSchema.safeParse(response?.data)
-		if (
-			status === 429 ||
-			(status === 403 &&
-				(response?.headers['x-ratelimit-remaining'] === '0' ||
-					response?.headers['retry-after'] !== undefined ||
-					(message.success && /rate limit/i.test(message.data.message))))
-		) {
-			throw new BlogSourceError('rate-limit', status)
-		}
-		if (status === 401 || status === 403 || status === 404) {
-			throw new BlogSourceError('access', status)
-		}
-		throw new BlogSourceError(response ? 'upstream' : 'network', status)
-	}
+	return Effect.runPromise(
+		Effect.tryPromise({
+			try: async (signal) => (await request(signal)).data,
+			catch: classifyGitHubError,
+		}).pipe(
+			Effect.timeoutOrElse({
+				duration: '10 seconds',
+				orElse: () => Effect.fail(new BlogSourceError('network')),
+			})
+		)
+	)
 }
 
 function sourceData<T>(schema: z.ZodType<T>, data: unknown): T {
@@ -483,7 +495,16 @@ export function createBlogContentService(
 				if (!match) return []
 				return [contentData(slugSchema, match[1], path, 'folder slug')]
 			})
-			const posts = await Promise.all(slugs.map(readPost))
+			const posts = await Effect.runPromise(
+				Effect.forEach(
+					slugs,
+					(slug) => Effect.tryPromise(() => readPost(slug)),
+					{ concurrency: postReadConcurrency }
+				).pipe(
+					// Preserve rejection types at the Promise boundary.
+					Effect.catchTag('UnknownError', ({ cause }) => Effect.die(cause))
+				)
+			)
 			const metadata = posts
 				.filter((post) => post !== undefined)
 				.map(

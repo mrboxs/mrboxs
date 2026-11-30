@@ -5,6 +5,8 @@ import { useCallback, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 
 import { ORPCError } from '@orpc/client'
+import { catchORPCErrorCodes } from '@orpc/effect'
+import { Cause, Effect } from 'effect'
 
 import {
 	BlogError,
@@ -24,31 +26,36 @@ import { blogPostHead } from '#/lib/seo'
 
 export const Route = createFileRoute('/blog/$slug')({
 	loader: async ({ context, params }) => {
-		try {
-			const post = await context.queryClient.query(
-				context.orpc.blog.getBySlug.queryOptions({
-					input: { params: { slug: params.slug } },
-					retry: false,
-					staleTime: 30_000,
+		const post = await Effect.runPromise(
+			Effect.tryPromise({
+				try: () =>
+					context.queryClient.query(
+						context.orpc.blog.getBySlug.queryOptions({
+							input: { params: { slug: params.slug } },
+							retry: false,
+							staleTime: 30_000,
+						})
+					),
+				catch: (error) =>
+					error instanceof ORPCError
+						? error
+						: new Cause.UnknownError(error, 'Blog query failed'),
+			}).pipe(
+				catchORPCErrorCodes({
+					NOT_FOUND: () => Effect.fail(notFound()),
+					BAD_REQUEST: () => Effect.fail(notFound()),
 				})
 			)
-			return {
-				title: post.title,
-				slug: post.slug,
-				description: post.description,
-				publishedAt: post.publishedAt,
-				tags: post.tags,
-				author: post.author,
-				cover: post.cover,
-			}
-		} catch (error) {
-			if (
-				error instanceof ORPCError &&
-				(error.code === 'NOT_FOUND' || error.code === 'BAD_REQUEST')
-			) {
-				notFound({ throw: true })
-			}
-			throw error
+		)
+
+		return {
+			title: post.title,
+			slug: post.slug,
+			description: post.description,
+			publishedAt: post.publishedAt,
+			tags: post.tags,
+			author: post.author,
+			cover: post.cover,
 		}
 	},
 	head: ({ loaderData }) => blogPostHead(loaderData),

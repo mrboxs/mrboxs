@@ -15,6 +15,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
 import { Blog } from '#/components/portfolio/blog'
+import type { useBlogUpdates } from '#/hooks/use-blog-updates'
 import type { PostMetadata } from '#/lib/blog'
 import { listPosts } from '#/lib/blog.server'
 import { orpc } from '#/orpc/client'
@@ -22,12 +23,14 @@ import { orpc } from '#/orpc/client'
 import { blogMetadata } from '../../helpers/blog'
 import { actAndFlush } from '../../helpers/react'
 
-const { updates } = vi.hoisted(() => ({ updates: vi.fn() }))
+const { updates } = vi.hoisted(() => ({
+	updates: vi.fn<typeof useBlogUpdates>(),
+}))
 vi.mock('#/hooks/use-blog-updates', () => ({ useBlogUpdates: updates }))
 vi.mock('void/env', () => ({ env: {} }))
 vi.mock(import('#/lib/blog.server'), async (importOriginal) => ({
 	...(await importOriginal()),
-	listPosts: vi.fn(),
+	listPosts: vi.fn<typeof listPosts>(),
 }))
 vi.mock(import('#/orpc/client'), async () => {
 	const { createRouterClient } = await import('@orpc/server')

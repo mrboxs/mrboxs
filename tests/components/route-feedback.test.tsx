@@ -122,7 +122,9 @@ it.each([
 
 it('keeps loader errors private and reruns the loader on retry', async () => {
 	silenceExpectedErrors()
-	const loader = vi.fn().mockRejectedValue(new Error('private-source-details'))
+	const loader = vi
+		.fn<() => Promise<void>>()
+		.mockRejectedValue(new Error('private-source-details'))
 	await mount({ path: '/article', loader })
 	expect(container.querySelector('h1')?.textContent).toBe(
 		'Something went wrong'
@@ -164,7 +166,9 @@ it('also recovers from a component render failure', async () => {
 
 it('explains rate limiting without starting automatic retries', async () => {
 	silenceExpectedErrors()
-	const loader = vi.fn().mockRejectedValue(new ORPCError('TOO_MANY_REQUESTS'))
+	const loader = vi
+		.fn<() => Promise<void>>()
+		.mockRejectedValue(new ORPCError('TOO_MANY_REQUESTS'))
 	await mount({ path: '/article', loader })
 	expect(container.textContent).toContain('429')
 	expect(container.querySelector('[role="alert"]')?.textContent).toContain(

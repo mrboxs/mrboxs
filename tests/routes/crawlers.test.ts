@@ -20,8 +20,8 @@ vi.mock('void/env', () => ({
 }))
 vi.mock(import('#/lib/blog.server'), async (original) => ({
 	...(await original()),
-	listPosts: vi.fn(),
-	getPostBySlug: vi.fn(),
+	listPosts: vi.fn<typeof listPosts>(),
+	getPostBySlug: vi.fn<typeof getPostBySlug>(),
 }))
 
 function request(document: CrawlerDocument, method = 'GET') {
