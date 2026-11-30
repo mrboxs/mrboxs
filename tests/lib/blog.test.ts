@@ -737,6 +737,42 @@ describe('blog content service', () => {
 		)
 	})
 
+	it('limits concurrent article reads to four and returns the complete sorted list', async () => {
+		const { service, files, fetch } = fixture()
+		for (const slug of ['beta', 'alpha']) {
+			files.push(
+				{ path: `posts/${slug}/index.md`, source: article(slug) },
+				{ path: `posts/${slug}/cover.png`, source: 'unused cover' }
+			)
+		}
+
+		let release!: () => void
+		const gate = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		const respond = fetch.getMockImplementation()!
+		const pending = service.listPosts()
+		fetch.mockImplementation(async (...args) => {
+			const [input] = args
+			const url = input instanceof Request ? input.url : input.toString()
+			if (url.includes('/git/blobs/')) await gate
+			return respond(...args)
+		})
+
+		try {
+			await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(6))
+		} finally {
+			release()
+		}
+		expect((await pending).map((post) => post.slug)).toEqual([
+			'alpha',
+			'beta',
+			'newer',
+			'older',
+		])
+		expect(fetch).toHaveBeenCalledTimes(8)
+	})
+
 	it('returns an empty list for a repository with no articles', async () => {
 		const { service, files } = fixture()
 		files.length = 0

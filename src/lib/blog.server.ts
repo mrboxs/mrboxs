@@ -22,6 +22,7 @@ const repository = {
 	headers: { 'X-GitHub-Api-Version': '2022-11-28' },
 } as const
 const branch = 'main'
+const postReadConcurrency = 4
 const maxBlobBytes = 5 * 1024 * 1024
 const imageTypes: Readonly<Record<string, string>> = {
 	png: 'image/png',
@@ -494,7 +495,16 @@ export function createBlogContentService(
 				if (!match) return []
 				return [contentData(slugSchema, match[1], path, 'folder slug')]
 			})
-			const posts = await Promise.all(slugs.map(readPost))
+			const posts = await Effect.runPromise(
+				Effect.forEach(
+					slugs,
+					(slug) => Effect.tryPromise(() => readPost(slug)),
+					{ concurrency: postReadConcurrency }
+				).pipe(
+					// Preserve rejection types at the Promise boundary.
+					Effect.catchTag('UnknownError', ({ cause }) => Effect.die(cause))
+				)
+			)
 			const metadata = posts
 				.filter((post) => post !== undefined)
 				.map(
