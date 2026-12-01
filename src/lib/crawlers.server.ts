@@ -136,7 +136,7 @@ export async function handleCrawlerRequest(
 		)
 	}
 	try {
-		const posts = await listPosts()
+		const posts = await listPosts(request.signal)
 		if (document === 'sitemap') return respond(sitemap(posts))
 		if (document === 'rss') return respond(rss(posts))
 		if (document === 'llms') return respond(llmsIndex(posts))
@@ -145,8 +145,8 @@ export async function handleCrawlerRequest(
 				posts,
 				({ slug }) =>
 					Effect.tryPromise({
-						try: async () => {
-							const post = await getPostBySlug(slug)
+						try: async (signal) => {
+							const post = await getPostBySlug(slug, signal)
 							return `Source: ${publicUrl(postPath(post.slug))}\nPublished: ${post.publishedAt}\nAuthor: ${post.author.name} (${post.author.url})\n\n${getPostMarkdown(post)}`
 						},
 						catch: (error) =>
@@ -155,7 +155,8 @@ export async function handleCrawlerRequest(
 								: new Cause.UnknownError(error, 'Article read failed'),
 					}),
 				{ concurrency: 4 }
-			)
+			),
+			{ signal: request.signal }
 		)
 		return respond(
 			`${siteSummary()}\n\n## Published articles\n\n${articles.join('\n\n---\n\n') || 'No published posts yet.'}\n`

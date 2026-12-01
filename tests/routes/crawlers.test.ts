@@ -107,7 +107,10 @@ describe('crawler endpoints', () => {
 		const body = await response.text()
 		expect(body).toContain(blogPost.body)
 		expect(body).toContain(`Source: ${publicUrl('/blog/tulisan-pertama')}`)
-		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(blogPost.slug)
+		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(
+			blogPost.slug,
+			expect.any(AbortSignal)
+		)
 	})
 
 	it('reads at most four full articles at a time and preserves list order', async () => {

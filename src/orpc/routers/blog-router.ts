@@ -18,7 +18,7 @@ export const blogRouter = {
 	revision: publicProcedures.blog.revision.handler(
 		handlerGen(function* ({ errors }) {
 			const revision = yield* Effect.tryPromise({
-				try: () => getBlogRevision(),
+				try: (signal) => getBlogRevision(signal),
 				catch: (error) =>
 					isRateLimit(error)
 						? errors.TOO_MANY_REQUESTS()
@@ -31,7 +31,7 @@ export const blogRouter = {
 	list: publicProcedures.blog.list.handler(
 		handlerGen(function* ({ errors }) {
 			return yield* Effect.tryPromise({
-				try: () => listPosts(),
+				try: (signal) => listPosts(signal),
 				catch: (error) =>
 					isRateLimit(error)
 						? errors.TOO_MANY_REQUESTS()
@@ -44,8 +44,8 @@ export const blogRouter = {
 		handlerGen(function* ({ input, context, errors }) {
 			context.log?.set({ blog: { slug: input.params.slug } })
 			return yield* Effect.tryPromise({
-				try: async () => {
-					const post = await getPostBySlug(input.params.slug)
+				try: async (signal) => {
+					const post = await getPostBySlug(input.params.slug, signal)
 					const prepared = await import('#/lib/markdown-prepare.server').then(
 						({ prepareMarkdown }) => prepareMarkdown(post.body)
 					)

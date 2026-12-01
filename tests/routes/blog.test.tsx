@@ -819,7 +819,10 @@ describe('blog routes', () => {
 		expect(container.querySelector('article strong')?.textContent).toBe(
 			'Teks tebal'
 		)
-		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(blogMetadata.slug)
+		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(
+			blogMetadata.slug,
+			expect.any(AbortSignal)
+		)
 	})
 
 	it('searches titles, descriptions, and tags without changing publication order or fetching article bodies', async () => {

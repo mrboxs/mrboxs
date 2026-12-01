@@ -61,7 +61,9 @@ describe('blog oRPC router', () => {
 		const response = await request('/blog-revision', 'QUERY')
 		expect(response.status).toBe(200)
 		expect(await response.json()).toEqual({ revision: 'a'.repeat(40) })
-		expect(getBlogRevision).toHaveBeenCalledExactlyOnceWith()
+		expect(getBlogRevision).toHaveBeenCalledExactlyOnceWith(
+			expect.any(AbortSignal)
+		)
 		expect(getPostBySlug).not.toHaveBeenCalled()
 		expect(listPosts).not.toHaveBeenCalled()
 	})
@@ -93,7 +95,10 @@ describe('blog oRPC router', () => {
 			...post,
 			prepared: { codeBlocks: {} },
 		})
-		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith('tulisan-pertama')
+		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(
+			'tulisan-pertama',
+			expect.any(AbortSignal)
+		)
 		expect(listPosts).not.toHaveBeenCalled()
 	})
 

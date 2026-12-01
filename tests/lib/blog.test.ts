@@ -1036,6 +1036,40 @@ describe('blog content service', () => {
 		expect(new Set(signals).size).toBe(signals.length)
 	})
 
+	it('aborts an in-flight GitHub blob read when another article fails', async () => {
+		const { service, fetch, failures } = fixture()
+		const newerBlob = `git/blobs/${'1'.padStart(40, '0')}`
+		const olderBlob = `git/blobs/${'2'.padStart(40, '0')}`
+		failures.set(olderBlob, { status: 429, message: 'Rate limited' })
+		const respond = fetch.getMockImplementation()!
+		let stalledSignal: AbortSignal | null | undefined
+		let release!: () => void
+		const stalled = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		fetch.mockImplementation(async (...args) => {
+			const [input, init] = args
+			const url = input instanceof Request ? input.url : input.toString()
+			if (url.endsWith(newerBlob)) {
+				stalledSignal = init?.signal
+				stalledSignal?.addEventListener('abort', release, { once: true })
+				await stalled
+				stalledSignal?.throwIfAborted()
+			}
+			return respond(...args)
+		})
+
+		try {
+			await expect(service.listPosts()).rejects.toMatchObject({
+				kind: 'rate-limit',
+				status: 429,
+			})
+			expect(stalledSignal?.aborted).toBe(true)
+		} finally {
+			release()
+		}
+	})
+
 	it('aborts a stalled GitHub request after ten seconds', async () => {
 		vi.useFakeTimers()
 		try {
@@ -1199,15 +1233,49 @@ describe('blog asset HTTP endpoint', () => {
 		vi.stubGlobal('fetch', result.fetch)
 		return result
 	}
-	function request(slug = 'newer', path = 'cover.png', method = 'GET') {
+	function request(
+		slug = 'newer',
+		path = 'cover.png',
+		method = 'GET',
+		signal?: AbortSignal
+	) {
 		return handleBlogAssetRequest(
 			new Request(`https://example.com/api/blog/assets/${slug}/${path}`, {
 				method,
+				signal,
 			}),
 			slug,
 			path
 		)
 	}
+
+	it('forwards an HTTP request abort to the in-flight GitHub request', async () => {
+		mockWorkersCache()
+		const { fetch } = setup()
+		const controller = new AbortController()
+		let githubSignal: AbortSignal | null | undefined
+		let release!: () => void
+		const stalled = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		fetch.mockImplementationOnce(async (_input, init) => {
+			githubSignal = init?.signal
+			githubSignal?.addEventListener('abort', release, { once: true })
+			await stalled
+			githubSignal?.throwIfAborted()
+			return Response.json({ sha: commit, commit: { tree: { sha: treeSha } } })
+		})
+		const pending = request('newer', 'cover.png', 'GET', controller.signal)
+		try {
+			await vi.waitFor(() => expect(githubSignal?.aborted).toBe(false))
+			controller.abort()
+			await pending
+			expect(githubSignal?.aborted).toBe(true)
+			expect(fetch).toHaveBeenCalledTimes(1)
+		} finally {
+			release()
+		}
+	})
 
 	it('uses the Workers cache across configured GET/HEAD calls while preserving security headers and call-time secrets', async () => {
 		const workerCache = mockWorkersCache()

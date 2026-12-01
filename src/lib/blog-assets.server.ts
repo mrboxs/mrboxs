@@ -32,7 +32,7 @@ export async function handleBlogAssetRequest(
 		return failure(405, 'Method not allowed')
 	}
 	try {
-		const asset = await getPostAsset(slug, path)
+		const asset = await getPostAsset(slug, path, request.signal)
 		headers.set('Content-Type', asset.contentType)
 		headers.set('Content-Length', String(asset.bytes.byteLength))
 		return new Response(request.method === 'HEAD' ? null : asset.bytes, {

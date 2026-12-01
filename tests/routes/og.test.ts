@@ -109,7 +109,10 @@ describe('dynamic OG HTTP contract', () => {
 
 	it('reads the currently public post without trusting caller-supplied revisions', async () => {
 		expect((await request(blogPost.slug)).status).toBe(200)
-		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(blogPost.slug)
+		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(
+			blogPost.slug,
+			expect.any(AbortSignal)
+		)
 	})
 
 	it('reuses a rendered image but still removes access after unpublishing', async () => {
@@ -142,7 +145,10 @@ describe('dynamic OG HTTP contract', () => {
 		expect(response.status).toBe(200)
 		expect(await response.text()).toBe('')
 		expect(response.headers.get('Content-Type')).toBe('image/png')
-		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(blogPost.slug)
+		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(
+			blogPost.slug,
+			expect.any(AbortSignal)
+		)
 		expect(render).not.toHaveBeenCalled()
 	})
 

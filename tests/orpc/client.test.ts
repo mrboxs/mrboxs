@@ -92,7 +92,10 @@ describe('isomorphic oRPC browser client', () => {
 		await expect(
 			client.blog.getBySlug({ params: { slug: blogMetadata.slug } })
 		).resolves.toEqual(renderedBlogPost)
-		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(blogMetadata.slug)
+		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(
+			blogMetadata.slug,
+			expect.any(AbortSignal)
+		)
 		expect(transport.mock.calls[0][1]?.method).toBe('QUERY')
 	})
 

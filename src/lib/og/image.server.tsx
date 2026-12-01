@@ -38,7 +38,7 @@ export async function handleOgRequest(
 	}
 	let post: PostMetadata | undefined
 	try {
-		if (slug !== undefined) post = await getPostBySlug(slug)
+		if (slug !== undefined) post = await getPostBySlug(slug, request.signal)
 	} catch (error) {
 		if (error instanceof PostNotFoundError) {
 			return errorResponse('Not found', 404)

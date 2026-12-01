@@ -197,62 +197,84 @@ function classifyGitHubError(error: unknown): BlogSourceError {
 
 function githubRequest<T>(
 	request: (signal: AbortSignal) => Promise<{ data: T }>
-): Promise<T> {
-	return Effect.runPromise(
-		Effect.tryPromise({
-			try: async (signal) => (await request(signal)).data,
-			catch: classifyGitHubError,
-		}).pipe(
-			Effect.timeoutOrElse({
-				duration: '10 seconds',
-				orElse: () => Effect.fail(new BlogSourceError('network')),
-			})
-		)
+) {
+	return Effect.tryPromise({
+		try: async (signal) => (await request(signal)).data,
+		catch: classifyGitHubError,
+	}).pipe(
+		Effect.timeoutOrElse({
+			duration: '10 seconds',
+			orElse: () => Effect.fail(new BlogSourceError('network')),
+		})
 	)
 }
 
-function sourceData<T>(schema: z.ZodType<T>, data: unknown): T {
+const sourceData = Effect.fnUntraced(function* <T>(
+	schema: z.ZodType<T>,
+	data: unknown
+) {
 	const result = schema.safeParse(data)
-	if (!result.success) throw new BlogSourceError('invalid-response')
+	if (!result.success) {
+		return yield* Effect.fail(new BlogSourceError('invalid-response'))
+	}
 	return result.data
-}
+})
 
-function contentData<T>(
+const contentData = Effect.fnUntraced(function* <T>(
 	schema: z.ZodType<T>,
 	data: unknown,
 	path: string,
 	field: string
-): T {
+) {
 	const result = schema.safeParse(data)
-	if (!result.success) throw new InvalidBlogContentError(path, field)
+	if (!result.success) {
+		return yield* Effect.fail(new InvalidBlogContentError(path, field))
+	}
 	return result.data
-}
+})
 
-function parsePost(source: string, slug: string) {
+const parsePost = Effect.fnUntraced(function* (source: string, slug: string) {
 	const path = `posts/${slug}/index.md`
 	// Match only the leading block; body delimiters and fenced YAML stay intact.
 	const match = /^\uFEFF?---[\t ]*\r?\n([\s\S]*?)^---[\t ]*(?:\r?\n|$)/m.exec(
 		source
 	)
 	if (match?.index !== 0) {
-		throw new InvalidBlogContentError(path, 'frontmatter')
+		return yield* Effect.fail(new InvalidBlogContentError(path, 'frontmatter'))
 	}
-	let data: unknown
-	try {
-		const document = parseDocument(match[1], { schema: 'core' })
-		if (document.errors.length > 0 || document.warnings.length > 0) {
-			throw new Error('Invalid YAML')
-		}
-		data = document.toJS({ maxAliasCount: 0 })
-	} catch {
-		throw new InvalidBlogContentError(path, 'frontmatter')
-	}
-	const metadata = contentData(frontmatterSchema, data, path, 'metadata')
+	const data = yield* Effect.try({
+		try: () => {
+			const document = parseDocument(match[1], { schema: 'core' })
+			if (document.errors.length > 0 || document.warnings.length > 0) {
+				throw new Error('Invalid YAML')
+			}
+			return document.toJS({ maxAliasCount: 0 }) as unknown
+		},
+		catch: () => new InvalidBlogContentError(path, 'frontmatter'),
+	})
+	const metadata = yield* contentData(frontmatterSchema, data, path, 'metadata')
 	if (metadata.slug !== slug) {
-		throw new InvalidBlogContentError(path, 'slug must match folder')
+		return yield* Effect.fail(
+			new InvalidBlogContentError(path, 'slug must match folder')
+		)
 	}
 	return { metadata, body: source.slice(match[0].length) }
-}
+})
+
+const memoize = Effect.fnUntraced(function* <K, A, E>(
+	entries: Map<K, Effect.Effect<A, E>>,
+	key: K,
+	load: Effect.Effect<A, E>
+) {
+	let entry = entries.get(key)
+	if (!entry) {
+		// A shared load is interrupted when its last reader leaves.
+		const candidate = yield* Effect.cached(load)
+		entry = entries.get(key) ?? candidate
+		entries.set(key, entry)
+	}
+	return yield* entry
+})
 
 /** Dependency injection is for server tests; repository coordinates stay fixed. */
 export function createBlogContentService(
@@ -260,13 +282,13 @@ export function createBlogContentService(
 	options: { cache?: BlogCacheStore; now?: () => number } = {}
 ) {
 	const cached = createBlogCache(options.cache, options.now)
-	async function snapshot() {
-		const { commit, tree } = await cached(
+	const snapshot = Effect.fnUntraced(function* () {
+		const { commit, tree } = yield* cached(
 			`publication/${branch}`,
 			publicationTtlSeconds,
 			snapshotSchema,
-			async (previous) => {
-				const response = await githubRequest<{
+			Effect.fnUntraced(function* (previous) {
+				const response = yield* githubRequest<{
 					commit: unknown
 					etag?: string
 				}>(async (signal) => {
@@ -293,11 +315,11 @@ export function createBlogContentService(
 						throw error
 					}
 				})
-				const revision = sourceData(commitSchema, response.commit)
+				const revision = yield* sourceData(commitSchema, response.commit)
 				const inventory =
 					previous?.commit.commit.tree.sha === revision.commit.tree.sha
 						? previous.tree
-						: await githubRequest((signal) =>
+						: yield* githubRequest((signal) =>
 								client.git.getTree({
 									...repository,
 									tree_sha: revision.commit.tree.sha,
@@ -306,120 +328,130 @@ export function createBlogContentService(
 								})
 							)
 				const etag = etagSchema.safeParse(response.etag)
-				return sourceData(snapshotSchema, {
+				return yield* sourceData(snapshotSchema, {
 					commit: revision,
 					tree: inventory,
 					...(etag.success ? { etag: etag.data } : {}),
 				})
-			},
+			}),
 			{ revalidate: true }
 		)
 		const files = new Map(tree.tree.map((entry) => [entry.path, entry]))
 		// These maps live for one operation, never across requests or commits.
-		const blobs = new Map<string, Promise<Uint8Array<ArrayBuffer>>>()
-		const authors = new Map<string, Promise<BlogAuthor>>()
+		const blobs = new Map<
+			string,
+			Effect.Effect<
+				Uint8Array<ArrayBuffer>,
+				BlogSourceError | BlogAssetTooLargeError
+			>
+		>()
+		const authors = new Map<
+			string,
+			Effect.Effect<
+				BlogAuthor,
+				BlogSourceError | BlogAssetTooLargeError | InvalidBlogContentError
+			>
+		>()
 
-		function regularFile(path: string) {
+		const regularFile = Effect.fnUntraced(function* (path: string) {
 			const entry = files.get(path)
 			if (
 				entry?.type !== 'blob' ||
 				!['100644', '100755'].includes(entry.mode)
 			) {
-				throw new InvalidBlogContentError(path, 'missing regular file')
+				return yield* Effect.fail(
+					new InvalidBlogContentError(path, 'missing regular file')
+				)
 			}
 			if (entry.size !== undefined && entry.size > maxBlobBytes) {
-				throw new BlogAssetTooLargeError()
+				return yield* Effect.fail(new BlogAssetTooLargeError())
 			}
 			return entry
-		}
+		})
 
-		function readBytes(
+		const readBytes = Effect.fnUntraced(function* (
 			path: string,
 			image = false
-		): Promise<Uint8Array<ArrayBuffer>> {
-			const entry = regularFile(path)
-			let pending = blobs.get(entry.sha)
-			if (!pending) {
-				async function loadBlob() {
-					const data = await githubRequest((signal) =>
-						client.git.getBlob({
-							...repository,
-							file_sha: entry.sha,
-							request: { signal },
-						})
-					)
-					const blob = sourceData(blobSchema, data)
-					blob.content = blob.content.replace(/\s/g, '')
-					// Bound decoded allocation even if tree size is missing or inaccurate.
-					if (blob.content.length > Math.ceil(maxBlobBytes / 3) * 4) {
-						throw new BlogAssetTooLargeError()
-					}
-					let binary: string
-					try {
-						binary = atob(blob.content)
-					} catch {
-						throw new BlogSourceError('invalid-response')
-					}
-					if (binary.length > maxBlobBytes) {
-						throw new BlogAssetTooLargeError()
-					}
-					return blob
-				}
-				// Only an image that passed the publication + membership gate uses blob caching.
-				pending = (
-					image
-						? cached(
-								`image/${entry.sha}`,
-								immutableTtlSeconds,
-								imageBlobSchema,
-								async () => sourceData(imageBlobSchema, await loadBlob())
-							)
-						: loadBlob()
-				).then((blob) =>
-					Uint8Array.from(atob(blob.content), (char) => char.charCodeAt(0))
+		) {
+			const entry = yield* regularFile(path)
+			const loadBlob = Effect.gen(function* () {
+				const data = yield* githubRequest((signal) =>
+					client.git.getBlob({
+						...repository,
+						file_sha: entry.sha,
+						request: { signal },
+					})
 				)
-				blobs.set(entry.sha, pending)
-			}
-			return pending
-		}
+				const blob = yield* sourceData(blobSchema, data)
+				blob.content = blob.content.replace(/\s/g, '')
+				// Bound decoded allocation even if tree size is missing or inaccurate.
+				if (blob.content.length > Math.ceil(maxBlobBytes / 3) * 4) {
+					return yield* Effect.fail(new BlogAssetTooLargeError())
+				}
+				const binary = yield* Effect.try({
+					try: () => atob(blob.content),
+					catch: () => new BlogSourceError('invalid-response'),
+				})
+				if (binary.length > maxBlobBytes) {
+					return yield* Effect.fail(new BlogAssetTooLargeError())
+				}
+				return blob
+			})
+			// Only an image that passed the publication + membership gate uses blob caching.
+			const blob = image
+				? cached(
+						`image/${entry.sha}`,
+						immutableTtlSeconds,
+						imageBlobSchema,
+						() =>
+							Effect.flatMap(loadBlob, (data) =>
+								sourceData(imageBlobSchema, data)
+							)
+					)
+				: loadBlob
+			return yield* memoize(
+				blobs,
+				entry.sha,
+				Effect.map(blob, (data) =>
+					Uint8Array.from(atob(data.content), (char) => char.charCodeAt(0))
+				)
+			)
+		})
 
-		async function readText(path: string): Promise<string> {
-			const bytes = await readBytes(path)
-			try {
-				return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-			} catch {
-				throw new BlogSourceError('invalid-response')
-			}
-		}
+		const readText = Effect.fnUntraced(function* (path: string) {
+			const bytes = yield* readBytes(path)
+			return yield* Effect.try({
+				try: () => new TextDecoder('utf-8', { fatal: true }).decode(bytes),
+				catch: () => new BlogSourceError('invalid-response'),
+			})
+		})
 
-		function readAuthor(id: string): Promise<BlogAuthor> {
+		const readAuthor = Effect.fnUntraced(function* (id: string) {
 			const path = `authors/${id}.json`
-			const entry = regularFile(path)
-			let pending = authors.get(id)
-			if (!pending) {
-				pending = cached(
-					`author/${entry.sha}`,
-					immutableTtlSeconds,
-					authorSchema,
-					async () => {
-						const source = await readText(path)
-						let data: unknown
-						try {
-							data = JSON.parse(source)
-						} catch {
-							throw new InvalidBlogContentError(path, 'JSON')
-						}
-						return contentData(authorSchema, data, path, 'author')
-					}
-				).then((author) => ({ id, ...author }))
-				authors.set(id, pending)
-			}
-			return pending
-		}
+			const entry = yield* regularFile(path)
+			const author = cached(
+				`author/${entry.sha}`,
+				immutableTtlSeconds,
+				authorSchema,
+				Effect.fnUntraced(function* () {
+					const source = yield* readText(path)
+					const data = yield* Effect.try({
+						try: () => JSON.parse(source) as unknown,
+						catch: () => new InvalidBlogContentError(path, 'JSON'),
+					})
+					return yield* contentData(authorSchema, data, path, 'author')
+				})
+			)
+			return yield* memoize(
+				authors,
+				id,
+				Effect.map(author, (data) => ({ id, ...data }))
+			)
+		})
 
-		async function readPost(slug: string): Promise<BlogPost | undefined> {
+		const readPost = Effect.fnUntraced(function* (slug: string) {
 			const path = `posts/${slug}/index.md`
-			const articleFile = regularFile(path)
+			const articleFile = yield* regularFile(path)
 			const prefix = `posts/${slug}/`
 			const assets: Record<string, BlogAsset> = Object.fromEntries(
 				tree.tree
@@ -438,22 +470,23 @@ export function createBlogContentService(
 			function coverFor(metadata: z.infer<typeof frontmatterSchema>) {
 				const cover = resolvePostAsset({ assets }, metadata.cover.src)
 				if (!cover || !assetContentType(cover.path)) {
-					throw new InvalidBlogContentError(path, 'cover.src')
+					return Effect.fail(new InvalidBlogContentError(path, 'cover.src'))
 				}
-				return cover
+				return Effect.succeed(cover)
 			}
-			const { metadata, body } = await cached(
+			const { metadata, body } = yield* cached(
 				`post/${commit.sha}/${slug}/${articleFile.sha}`,
 				immutableTtlSeconds,
 				parsedPostSchema.refine((post) => post.metadata.slug === slug),
-				async () => {
-					const parsed = parsePost(await readText(path), slug)
+				Effect.fnUntraced(function* () {
+					const source = yield* readText(path)
+					const parsed = yield* parsePost(source, slug)
 					if (!parsed.metadata.draft) {
-						coverFor(parsed.metadata)
-						await readAuthor(parsed.metadata.author)
+						yield* coverFor(parsed.metadata)
+						yield* readAuthor(parsed.metadata.author)
 					}
 					return parsed
-				}
+				})
 			)
 			if (metadata.draft) return undefined
 			return {
@@ -462,68 +495,87 @@ export function createBlogContentService(
 				description: metadata.description,
 				publishedAt: metadata.publishedAt,
 				tags: metadata.tags,
-				author: await readAuthor(metadata.author),
-				cover: { src: coverFor(metadata), alt: metadata.cover.alt },
+				author: yield* readAuthor(metadata.author),
+				cover: { src: yield* coverFor(metadata), alt: metadata.cover.alt },
 				body,
 				assets,
+			} satisfies BlogPost
+		})
+		return { files, readPost, readBytes, revision: commit.sha }
+	})
+
+	const readPostAsset = Effect.fnUntraced(function* (
+		slug: string,
+		reference: string
+	) {
+		const path = normalizePostAssetPath(reference)
+		const contentType = path ? assetContentType(path) : undefined
+		if (!slugSchema.safeParse(slug).success || !path || !contentType) {
+			return yield* Effect.fail(new AssetNotFoundError())
+		}
+		const { files, readPost, readBytes } = yield* snapshot()
+		if (!files.has(`posts/${slug}/index.md`)) {
+			return yield* Effect.fail(new AssetNotFoundError())
+		}
+		const post = yield* readPost(slug)
+		const asset = post ? resolvePostAsset(post, path) : undefined
+		if (!asset) return yield* Effect.fail(new AssetNotFoundError())
+		return { bytes: yield* readBytes(asset.path, true), contentType }
+	})
+
+	const readPostList = Effect.fnUntraced(function* () {
+		const { files, readPost } = yield* snapshot()
+		const slugs: Array<string> = []
+		for (const path of files.keys()) {
+			const match = /^posts\/([^/]+)\/index\.md$/.exec(path)
+			if (match) {
+				slugs.push(
+					yield* contentData(slugSchema, match[1], path, 'folder slug')
+				)
 			}
 		}
-		return { files, readPost, readBytes, revision: commit.sha }
-	}
+		const posts = yield* Effect.forEach(slugs, readPost, {
+			concurrency: postReadConcurrency,
+		})
+		const metadata = posts
+			.filter((post) => post !== undefined)
+			.map(({ body: _body, assets: _assets, ...postMetadata }) => postMetadata)
+		metadata.sort(
+			(a, b) =>
+				b.publishedAt.localeCompare(a.publishedAt) ||
+				a.slug.localeCompare(b.slug)
+		)
+		return metadata
+	})
+
+	const readPublicPost = Effect.fnUntraced(function* (slug: string) {
+		if (!slugSchema.safeParse(slug).success) {
+			return yield* Effect.fail(new PostNotFoundError())
+		}
+		const { files, readPost } = yield* snapshot()
+		if (!files.has(`posts/${slug}/index.md`)) {
+			return yield* Effect.fail(new PostNotFoundError())
+		}
+		const post = yield* readPost(slug)
+		if (!post) return yield* Effect.fail(new PostNotFoundError())
+		return post
+	})
 
 	return {
-		async getRevision(): Promise<string> {
-			return (await snapshot()).revision
-		},
-		async getPostAsset(slug: string, reference: string) {
-			const path = normalizePostAssetPath(reference)
-			const contentType = path ? assetContentType(path) : undefined
-			if (!slugSchema.safeParse(slug).success || !path || !contentType) {
-				throw new AssetNotFoundError()
-			}
-			const { files, readPost, readBytes } = await snapshot()
-			if (!files.has(`posts/${slug}/index.md`)) throw new AssetNotFoundError()
-			const post = await readPost(slug)
-			const asset = post ? resolvePostAsset(post, path) : undefined
-			if (!asset) throw new AssetNotFoundError()
-			return { bytes: await readBytes(asset.path, true), contentType }
-		},
-		async listPosts(): Promise<Array<PostMetadata>> {
-			const { files, readPost } = await snapshot()
-			const slugs = [...files.keys()].flatMap((path) => {
-				const match = /^posts\/([^/]+)\/index\.md$/.exec(path)
-				if (!match) return []
-				return [contentData(slugSchema, match[1], path, 'folder slug')]
-			})
-			const posts = await Effect.runPromise(
-				Effect.forEach(
-					slugs,
-					(slug) => Effect.tryPromise(() => readPost(slug)),
-					{ concurrency: postReadConcurrency }
-				).pipe(
-					// Preserve rejection types at the Promise boundary.
-					Effect.catchTag('UnknownError', ({ cause }) => Effect.die(cause))
-				)
+		getRevision(signal?: AbortSignal): Promise<string> {
+			return Effect.runPromise(
+				Effect.map(snapshot(), ({ revision }) => revision),
+				{ signal }
 			)
-			const metadata = posts
-				.filter((post) => post !== undefined)
-				.map(
-					({ body: _body, assets: _assets, ...postMetadata }) => postMetadata
-				)
-			metadata.sort(
-				(a, b) =>
-					b.publishedAt.localeCompare(a.publishedAt) ||
-					a.slug.localeCompare(b.slug)
-			)
-			return metadata
 		},
-		async getPostBySlug(slug: string): Promise<BlogPost> {
-			if (!slugSchema.safeParse(slug).success) throw new PostNotFoundError()
-			const { files, readPost } = await snapshot()
-			if (!files.has(`posts/${slug}/index.md`)) throw new PostNotFoundError()
-			const post = await readPost(slug)
-			if (!post) throw new PostNotFoundError()
-			return post
+		getPostAsset(slug: string, reference: string, signal?: AbortSignal) {
+			return Effect.runPromise(readPostAsset(slug, reference), { signal })
+		},
+		listPosts(signal?: AbortSignal): Promise<Array<PostMetadata>> {
+			return Effect.runPromise(readPostList(), { signal })
+		},
+		getPostBySlug(slug: string, signal?: AbortSignal): Promise<BlogPost> {
+			return Effect.runPromise(readPublicPost(slug), { signal })
 		},
 	}
 }
@@ -547,24 +599,33 @@ function configuredService() {
 	)
 }
 
-export async function listPosts(): Promise<Array<PostMetadata>> {
-	return configuredService().listPosts()
+export async function listPosts(
+	signal?: AbortSignal
+): Promise<Array<PostMetadata>> {
+	return configuredService().listPosts(signal)
 }
 
-export async function getBlogRevision(): Promise<string> {
-	return configuredService().getRevision()
+export async function getBlogRevision(signal?: AbortSignal): Promise<string> {
+	return configuredService().getRevision(signal)
 }
 
-export async function getPostBySlug(slug: string): Promise<BlogPost> {
+export async function getPostBySlug(
+	slug: string,
+	signal?: AbortSignal
+): Promise<BlogPost> {
 	if (!slugSchema.safeParse(slug).success) throw new PostNotFoundError()
-	return configuredService().getPostBySlug(slug)
+	return configuredService().getPostBySlug(slug, signal)
 }
 
-export async function getPostAsset(slug: string, reference: string) {
+export async function getPostAsset(
+	slug: string,
+	reference: string,
+	signal?: AbortSignal
+) {
 	// Validate before resolving credentials as well as at the injected service boundary.
 	const path = normalizePostAssetPath(reference)
 	if (!slugSchema.safeParse(slug).success || !path || !assetContentType(path)) {
 		throw new AssetNotFoundError()
 	}
-	return configuredService().getPostAsset(slug, path)
+	return configuredService().getPostAsset(slug, path, signal)
 }

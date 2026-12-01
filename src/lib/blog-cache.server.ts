@@ -1,4 +1,5 @@
 import '@tanstack/react-start/server-only'
+import { Effect } from 'effect'
 import { z } from 'zod'
 
 const namespace = 'blog-content-v1/mrboxs/written-by-boxs'
@@ -25,17 +26,18 @@ export function createBlogCache(
 	store?: BlogCacheStore,
 	now: () => number = Date.now
 ) {
-	return async function cached<T>(
+	return Effect.fnUntraced(function* cached<T, E>(
 		identity: string,
 		ttlSeconds: number,
 		schema: z.ZodType<T>,
-		load: (previous: T | undefined) => Promise<T>,
+		load: (previous: T | undefined) => Effect.Effect<T, E>,
 		options: { revalidate?: boolean } = {}
-	): Promise<T> {
+	) {
 		const key = `${namespace}/${identity}`
 		let previous: T | undefined
 		if (store) {
-			try {
+			// Treat cache read and validation failures as misses.
+			const hit = yield* Effect.tryPromise(async () => {
 				const record = recordSchema.safeParse(await store.get(key))
 				const time = now()
 				if (
@@ -46,37 +48,37 @@ export function createBlogCache(
 					record.data.expiresAt - record.data.createdAt === ttlSeconds * 1000
 				) {
 					const value = schema.safeParse(record.data.value)
-					if (value.success) {
-						if (!options.revalidate) return value.data
-						previous = value.data
-					}
+					if (value.success) return value
 				}
-			} catch {
-				// Cache availability never establishes publication or source failure.
+			}).pipe(Effect.orElseSucceed(() => undefined))
+			if (hit) {
+				if (!options.revalidate) return hit.data
+				previous = hit.data
 			}
 		}
 		// Start freshness before I/O; a slow fill must not extend publication validity.
 		const createdAt = now()
-		const value = await load(previous)
+		const value = yield* load(previous)
 		if (store && now() < createdAt + ttlSeconds * 1000) {
-			try {
-				await store.put(
-					key,
-					{
-						version: 1,
+			// A validated upstream result remains usable when the optimization fails.
+			yield* Effect.ignore(
+				Effect.tryPromise(() =>
+					store.put(
 						key,
-						createdAt,
-						expiresAt: createdAt + ttlSeconds * 1000,
-						value,
-					},
-					ttlSeconds
+						{
+							version: 1,
+							key,
+							createdAt,
+							expiresAt: createdAt + ttlSeconds * 1000,
+							value,
+						},
+						ttlSeconds
+					)
 				)
-			} catch {
-				// A validated upstream result remains usable when the optimization fails.
-			}
+			)
 		}
 		return value
-	}
+	})
 }
 
 async function readRecord(response: Response): Promise<unknown> {

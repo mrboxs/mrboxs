@@ -49,7 +49,10 @@ describe('public article Markdown', () => {
 		expect(await response.text()).toBe(
 			`# Judul 📝\n\n${blogPost.description}\n\n${blogPost.body}`
 		)
-		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(blogPost.slug)
+		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(
+			blogPost.slug,
+			expect.any(AbortSignal)
+		)
 	})
 
 	it('checks publication for HEAD and returns the same headers without a body', async () => {
@@ -61,7 +64,10 @@ describe('public article Markdown', () => {
 		)
 		expect(response.headers.get('Cache-Control')).toBe('no-store')
 		expect(await response.text()).toBe('')
-		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(blogPost.slug)
+		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(
+			blogPost.slug,
+			expect.any(AbortSignal)
+		)
 	})
 
 	it.each(['missing', 'draft'])(

@@ -28,7 +28,7 @@ export async function handleBlogMarkdownRequest(
 		return respond('Method not allowed', 405)
 	}
 	try {
-		const post = await getPostBySlug(slug)
+		const post = await getPostBySlug(slug, request.signal)
 		headers.set('Link', `<${publicUrl(postPath(post.slug))}>; rel="canonical"`)
 		return respond(getPostMarkdown(post))
 	} catch (error) {
