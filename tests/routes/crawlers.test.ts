@@ -110,6 +110,42 @@ describe('crawler endpoints', () => {
 		expect(getPostBySlug).toHaveBeenCalledExactlyOnceWith(blogPost.slug)
 	})
 
+	it('reads at most four full articles at a time and preserves list order', async () => {
+		const slugs = ['newest', 'second', 'third', 'fourth', 'fifth', 'oldest']
+		vi.mocked(listPosts).mockResolvedValue(
+			slugs.map((slug) => ({ ...blogMetadata, slug }))
+		)
+		let releaseFirst!: () => void
+		let releaseOthers!: () => void
+		const first = new Promise<void>((resolve) => {
+			releaseFirst = resolve
+		})
+		const others = new Promise<void>((resolve) => {
+			releaseOthers = resolve
+		})
+		vi.mocked(getPostBySlug).mockImplementation(async (slug) => {
+			await (slug === slugs[0] ? first : others)
+			return { ...blogPost, slug }
+		})
+
+		const pending = request('llms-full')
+		try {
+			await vi.waitFor(() => expect(getPostBySlug).toHaveBeenCalledTimes(4))
+			releaseOthers()
+			await vi.waitFor(() =>
+				expect(getPostBySlug).toHaveBeenCalledTimes(slugs.length)
+			)
+		} finally {
+			releaseFirst()
+			releaseOthers()
+		}
+		const response = await pending
+		expect(response.status).toBe(200)
+		expect((await response.text()).match(/^Source: .+$/gm)).toEqual(
+			slugs.map((slug) => `Source: ${publicUrl(`/blog/${slug}`)}`)
+		)
+	})
+
 	it('serves an RSS feed with canonical URLs and escaped summaries without reading article bodies', async () => {
 		vi.mocked(listPosts).mockResolvedValue([
 			{ ...blogMetadata, title: 'A & B', description: 'Use <code> & text.' },
@@ -168,7 +204,10 @@ describe('crawler endpoints', () => {
 			new BlogSourceError('configuration')
 		)
 		expect((await request('llms')).status).toBe(500)
-		vi.mocked(getPostBySlug).mockRejectedValue(new PostNotFoundError())
+		vi.mocked(getPostBySlug)
+			.mockRejectedValueOnce(new BlogSourceError('configuration'))
+			.mockRejectedValueOnce(new PostNotFoundError())
+		expect((await request('llms-full')).status).toBe(500)
 		const response = await request('llms-full')
 		expect(response.status).toBe(503)
 		expect(await response.text()).not.toContain(blogPost.title)

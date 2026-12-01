@@ -1,4 +1,6 @@
 import '@tanstack/react-start/server-only'
+import { Cause, Effect } from 'effect'
+
 import { about } from '#/data/about'
 import { projects } from '#/data/projects'
 import { getPostAssetUrl, getPostMarkdown } from '#/lib/blog'
@@ -138,11 +140,22 @@ export async function handleCrawlerRequest(
 		if (document === 'sitemap') return respond(sitemap(posts))
 		if (document === 'rss') return respond(rss(posts))
 		if (document === 'llms') return respond(llmsIndex(posts))
-		const articles = await Promise.all(
-			posts.map(async (metadata) => {
-				const post = await getPostBySlug(metadata.slug)
-				return `Source: ${publicUrl(postPath(post.slug))}\nPublished: ${post.publishedAt}\nAuthor: ${post.author.name} (${post.author.url})\n\n${getPostMarkdown(post)}`
-			})
+		const articles = await Effect.runPromise(
+			Effect.forEach(
+				posts,
+				({ slug }) =>
+					Effect.tryPromise({
+						try: async () => {
+							const post = await getPostBySlug(slug)
+							return `Source: ${publicUrl(postPath(post.slug))}\nPublished: ${post.publishedAt}\nAuthor: ${post.author.name} (${post.author.url})\n\n${getPostMarkdown(post)}`
+						},
+						catch: (error) =>
+							error instanceof BlogSourceError
+								? error
+								: new Cause.UnknownError(error, 'Article read failed'),
+					}),
+				{ concurrency: 4 }
+			)
 		)
 		return respond(
 			`${siteSummary()}\n\n## Published articles\n\n${articles.join('\n\n---\n\n') || 'No published posts yet.'}\n`
