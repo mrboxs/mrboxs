@@ -27,4 +27,13 @@ export const projects = [
 			'Cloudflare Workers',
 		],
 	},
+	{
+		id: 'boxsmix-ext',
+		title: 'Boxsmix',
+		link: 'https://github.com/mrboxs/boxsmix-ext',
+		period: { start: '2026-12' },
+		description:
+			'A Spicetify extension for mixing tracks in Spotify Desktop. It uses native beat-matched transitions on supported Premium playback, offers fades on Spotify Free, and helps organize playlists with tempo and key data.',
+		skills: ['TypeScript', 'Spicetify', 'Effect', 'Vite+'],
+	},
 ] as const satisfies ReadonlyArray<Project>
