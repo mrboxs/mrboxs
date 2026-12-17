@@ -47,9 +47,15 @@ function trigger(index = 0) {
 it('shows the real repository and period, initially collapsed, and connects its disclosure content', async () => {
 	await render()
 	expect(container.querySelector('#projects-title')?.textContent).toBe(
-		'Projects(2)'
+		`Projects(${projects.length})`
 	)
 	expect(trigger(1).textContent).toBe('Boxsmix')
+	expect(trigger(2).textContent).toBe('Boxscast')
+	expect(
+		container
+			.querySelector('a[aria-label="Open Boxscast on GitHub"]')
+			?.getAttribute('href')
+	).toBe('https://github.com/mrboxs/boxscast-ext')
 	expect(trigger().textContent).toBe('mrboxs')
 	expect(trigger().getAttribute('aria-expanded')).toBe('false')
 	expect(container.querySelector('time')?.getAttribute('datetime')).toBe(

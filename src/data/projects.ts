@@ -36,4 +36,20 @@ export const projects = [
 			'A Spicetify extension for mixing tracks in Spotify Desktop. It uses native beat-matched transitions on supported Premium playback, offers fades on Spotify Free, and helps organize playlists with tempo and key data.',
 		skills: ['TypeScript', 'Spicetify', 'Effect', 'Vite+'],
 	},
+	{
+		id: 'boxscast-ext',
+		title: 'Boxscast',
+		link: 'https://github.com/mrboxs/boxscast-ext',
+		period: { start: '2026-12' },
+		description:
+			'A Spicetify extension that shows the current Spotify Desktop track in a transparent OBS overlay. Streamers can preview themes, adjust colors, and toggle album art and playback progress from a browser dashboard.',
+		skills: [
+			'TypeScript',
+			'Spicetify',
+			'React',
+			'Void',
+			'Tailwind CSS',
+			'Vite+',
+		],
+	},
 ] as const satisfies ReadonlyArray<Project>
