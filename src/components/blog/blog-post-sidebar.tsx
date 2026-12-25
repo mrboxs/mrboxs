@@ -100,6 +100,7 @@ export function BlogPostSidebar({
 	return (
 		<div
 			data-slot="blog-sidebar"
+			data-nosnippet=""
 			data-open={open}
 			className="sticky top-(--blog-sidebar-top) isolate w-60 [--blog-sidebar-top:calc(6.5rem+3px)]"
 		>

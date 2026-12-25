@@ -17,7 +17,10 @@ export function ProfileHeader() {
 			className="screen-line-bottom screen-line-top relative isolate grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto] overflow-y-clip border-x border-line"
 			aria-labelledby="profile-name"
 		>
-			<figure className="relative col-span-2 p-2 sm:col-span-1 sm:col-start-2 sm:p-4">
+			<div
+				data-nosnippet=""
+				className="relative col-span-2 p-2 sm:col-span-1 sm:col-start-2 sm:p-4"
+			>
 				<MrBoxsSpotlightLogo />
 				<HandwrittenNote className="bottom-20 left-full hidden w-36 flex-col items-start pointer-fine:xl:flex">
 					<HandwrittenArrow className="-scale-y-100 -rotate-6" />
@@ -27,7 +30,7 @@ export function ProfileHeader() {
 						click for a sound
 					</span>
 				</HandwrittenNote>
-			</figure>
+			</div>
 
 			<div className="flex flex-col sm:row-span-2 sm:row-start-1">
 				<div className="screen-line-top mt-auto shrink-0 border-r border-line">
@@ -67,6 +70,7 @@ export function ProfileHeader() {
 					</div>
 					<div
 						id="profile-tagline"
+						data-nosnippet=""
 						className="flex min-h-9 min-w-0 items-center border-t border-line px-3 py-1 font-mono text-sm/6 text-muted-foreground sm:pl-4"
 					>
 						<TextSwap className="w-full min-w-0 truncate">

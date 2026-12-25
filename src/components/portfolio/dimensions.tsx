@@ -13,6 +13,7 @@ function DimensionLine({
 }) {
 	return (
 		<div
+			data-nosnippet=""
 			className={cn(
 				'flex items-center',
 				vertical ? 'flex-col py-px' : 'px-px',
@@ -98,6 +99,7 @@ export function AvatarDiameterDimension() {
 export function SectionSeparator({ children }: { children?: ReactNode }) {
 	return (
 		<div
+			data-nosnippet=""
 			className="stripe-divider relative h-8 border-x border-line"
 			aria-hidden="true"
 		>
@@ -130,6 +132,7 @@ export function HandwrittenNote({
 }: ComponentProps<'div'>) {
 	return (
 		<div
+			data-nosnippet=""
 			className={cn(
 				'pointer-events-none absolute font-handwritten text-xl/none text-muted-foreground select-none',
 				className

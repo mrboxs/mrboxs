@@ -34,16 +34,19 @@ function parseGraph(value: string): Array<Record<string, unknown>> {
 describe('page metadata', () => {
 	it('uses the canonical portfolio URL and identifies the same person across profiles', () => {
 		const head = homeHead()
+		const title = 'MrBoxs | Web Projects & the “Istilah Kata” Remix'
 		const description =
-			'MrBoxs is a web developer from Subang, Indonesia, and the artist behind the “Istilah Kata” remix on Spotify.'
+			'I’m MrBoxs, a web developer from Subang, Indonesia. Listen to my “Istilah Kata” remix and get the code for Boxsmix and Boxscast, my Spotify extensions.'
 		expect(head.links).toContainEqual({
 			rel: 'canonical',
 			href: 'https://portfolio.example.test/',
 		})
 		expect(head.meta).toEqual(
 			expect.arrayContaining([
-				{ title: 'MrBoxs | Web Developer & Music Producer' },
+				{ title },
 				{ name: 'description', content: description },
+				{ property: 'og:title', content: title },
+				{ name: 'twitter:description', content: description },
 				{ property: 'og:image', content: publicUrl('/og/default.png') },
 				{ property: 'og:image:width', content: '1200' },
 				{ property: 'og:image:height', content: '630' },
@@ -58,7 +61,8 @@ describe('page metadata', () => {
 		expect(person).toMatchObject({
 			'@id': publicUrl('/#person'),
 			name: 'MrBoxs',
-			description,
+			description:
+				'MrBoxs is a web developer from Subang, Indonesia, and the artist behind the “Istilah Kata” remix on Spotify.',
 			sameAs: [
 				'https://x.com/isntboxs',
 				'https://github.com/mrboxs',
@@ -74,9 +78,33 @@ describe('page metadata', () => {
 		expect(graph).toContainEqual(
 			expect.objectContaining({
 				'@type': 'ProfilePage',
+				name: title,
+				description,
 				mainEntity: { '@id': publicUrl('/#person') },
 			})
 		)
+	})
+
+	it('describes the topics covered by the blog', () => {
+		const head = blogIndexHead([blogMetadata])
+		expect(head.meta).toContainEqual({
+			title: 'Spicetify, Omarchy & design guides | MrBoxs',
+		})
+		const description = head.meta.find((meta) => meta.name === 'description')
+		expect(description?.content).toContain('Boxsmix')
+	})
+
+	it.each([
+		['MrBoxs Brand Guidelines', 'MrBoxs Brand Guidelines'],
+		['Made by mrboxs', 'Made by mrboxs'],
+		['MrBoxsTools', 'MrBoxsTools | MrBoxs'],
+	])('uses the brand only once in the page title for %s', (title, expected) => {
+		const head = blogPostHead({ ...blogMetadata, title })
+		expect(head.meta).toContainEqual({ title: expected })
+		expect(head.meta).toContainEqual({
+			property: 'og:title',
+			content: expected,
+		})
 	})
 
 	it('reads server URL configuration at request time and normalizes it to an origin', () => {

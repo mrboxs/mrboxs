@@ -108,17 +108,19 @@ export function unavailableHead() {
 }
 
 export function homeHead() {
+	const title = `${site.name} | Web Projects & the “${profile.music.releaseTitle}” Remix`
+	const description = `I’m ${site.name}, a web developer from ${profile.location}. Listen to my “${profile.music.releaseTitle}” remix and get the code for Boxsmix and Boxscast, my Spotify extensions.`
 	return seoHead({
-		title: `${site.name} | Web Developer & Music Producer`,
-		description: site.description,
+		title,
+		description,
 		path: '/',
 		entities: [
 			{
 				'@type': 'ProfilePage',
 				'@id': publicUrl('/#profile'),
 				url: publicUrl('/'),
-				name: `${site.name} | Portfolio`,
-				description: site.description,
+				name: title,
+				description,
 				mainEntity: { '@id': publicUrl('/#person') },
 				isPartOf: { '@id': publicUrl('/#website') },
 			},
@@ -129,7 +131,7 @@ export function homeHead() {
 export function blogIndexHead(posts?: Array<PostMetadata>) {
 	if (!posts) return unavailableHead()
 	return seoHead({
-		title: `Blog | ${site.name}`,
+		title: `${site.blogHeading} | ${site.name}`,
 		description: site.blogDescription,
 		path: '/blog',
 		entities: [
@@ -137,7 +139,7 @@ export function blogIndexHead(posts?: Array<PostMetadata>) {
 				'@type': 'Blog',
 				'@id': publicUrl('/blog#blog'),
 				url: publicUrl('/blog'),
-				name: `Blog | ${site.name}`,
+				name: site.blogHeading,
 				description: site.blogDescription,
 				isPartOf: { '@id': publicUrl('/#website') },
 				blogPost: posts.map((post) => ({
@@ -163,7 +165,12 @@ export function blogPostHead(post?: PostMetadata) {
 	const image = postOgPath(post.slug, post.cover.src.commit)
 	const coverPath = getPostAssetUrl(post.cover.src)
 	const head = seoHead({
-		title: `${post.title} | ${site.name}`,
+		title: post.title
+			.toLowerCase()
+			.split(/\b/)
+			.includes(site.name.toLowerCase())
+			? post.title
+			: `${post.title} | ${site.name}`,
 		description: post.description,
 		path,
 		type: 'article',

@@ -68,11 +68,13 @@ export function Blog() {
 				<LatestPosts posts={posts} />
 			) : isPending ? (
 				<>
-					<output className="sr-only">Loading posts…</output>
+					<output className="sr-only">
+						<span data-nosnippet="">Loading posts…</span>
+					</output>
 					<BlogPostGridSkeleton className="pb-4" />
 				</>
 			) : (
-				<div className="flex flex-col items-start gap-3 p-4">
+				<div data-nosnippet="" className="flex flex-col items-start gap-3 p-4">
 					<p role="alert" className="text-sm text-muted-foreground">
 						Couldn’t load posts.
 					</p>

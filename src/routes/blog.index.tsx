@@ -19,8 +19,7 @@ import {
 } from '#/components/ui/input-group'
 import { useBlogUpdates } from '#/hooks/use-blog-updates'
 import { blogIndexHead } from '#/lib/seo'
-
-const description = `Things I've built, tried, and figured out.`
+import { site } from '#/lib/site'
 
 export const Route = createFileRoute('/blog/')({
 	loader: async ({ context }) => {
@@ -69,7 +68,7 @@ function BlogListPage() {
 							Blog
 						</p>
 						<h1 className="screen-line-bottom screen-line-top -translate-x-px px-4 text-4xl font-medium tracking-tight text-balance wrap-anywhere">
-							{description}
+							{site.blogHeading}
 						</h1>
 					</header>
 					<div className="h-4" aria-hidden="true" />

@@ -214,6 +214,7 @@ export function GitHubContributions() {
 				<ActivityGraph data={data} />
 			) : (
 				<div
+					data-nosnippet=""
 					className="flex min-h-37 flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground"
 					aria-live="polite"
 				>

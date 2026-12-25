@@ -22,7 +22,9 @@ export const site = {
 		return getAppOrigin()
 	},
 	description: `${profile.displayName} is a web developer from ${profile.location}, and the artist behind the “${profile.music.releaseTitle}” remix on Spotify.`,
-	blogDescription: "Things I've built, tried, and figured out.",
+	blogHeading: 'Spicetify, Omarchy & design guides',
+	blogDescription:
+		'Mix tracks in Spotify Desktop with Boxsmix, install the Boxsmarchy theme for Omarchy, or download the MrBoxs brand kit and learn how to use the logo.',
 	language: 'en',
 	locale: 'en_US',
 	socials: profile.socials.map((social) => social.href),

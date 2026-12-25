@@ -94,6 +94,7 @@ export function PersonalInformation() {
 	return (
 		<section
 			id="personal-information"
+			data-nosnippet=""
 			className="screen-line-bottom screen-line-top relative isolate border-x border-line"
 			aria-labelledby="personal-information-title"
 		>

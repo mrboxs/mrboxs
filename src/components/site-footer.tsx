@@ -40,7 +40,10 @@ function FooterField({
 export function SiteFooter() {
 	return (
 		<footer className="overflow-x-clip border-y border-line">
-			<div className="relative isolate mx-auto max-w-3xl border-x border-line">
+			<div
+				data-nosnippet=""
+				className="relative isolate mx-auto max-w-3xl border-x border-line"
+			>
 				<div
 					aria-hidden="true"
 					className="stripe-divider screen-line-bottom h-12"
