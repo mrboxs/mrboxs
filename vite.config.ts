@@ -351,11 +351,30 @@ const config = defineConfig({
 		include: ['tests/**/*.{test,spec}.{js,jsx,ts,tsx,mjs,mts}'],
 	},
 	environments: {
+		ssr: {
+			build: {
+				rolldownOptions: {
+					output: {
+						codeSplitting: {
+							groups: [
+								{
+									name: 'ui-vendor',
+									test: /node_modules[\\/](?:@base-ui|@floating-ui|motion|framer-motion|motion-dom|motion-utils)[\\/]/,
+								},
+								{
+									name: 'data-vendor',
+									test: /node_modules[\\/](?:@octokit|zod|yaml)[\\/]/,
+								},
+							],
+						},
+					},
+				},
+			},
+		},
 		client: {
 			build: {
 				rolldownOptions: {
 					output: {
-						strictExecutionOrder: true,
 						codeSplitting: {
 							// TanStack's virtual router imports app code as a dependency.
 							includeDependenciesRecursively: false,
@@ -390,6 +409,17 @@ const config = defineConfig({
 			devtools(),
 			vercelOgWorker(),
 			voidPlugin(),
+			{
+				name: 'tailwind-build-sourcemaps',
+				apply: 'build',
+				configResolved(resolved) {
+					// Tailwind 4.3 reads this legacy flag even for production transforms.
+					const devSourcemap = Object.values(resolved.environments).some(
+						(environment) => environment.build.sourcemap
+					)
+					Object.assign(resolved.css, { devSourcemap })
+				},
+			},
 			tailwindcss(),
 			tanstackStart({
 				router: {
